@@ -1,0 +1,34 @@
+{
+  "name": "intranet-fivem",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Intranet corporativa interna para la administración de un servidor FiveM Roleplay (ESX + ox_inventory).",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter ./apps/* dev",
+    "build": "pnpm -r --filter ./apps/* build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test --trace off",
+    "migrate": "pnpm --filter @intranet/database migrate",
+    "migrate:status": "pnpm --filter @intranet/database migrate:status",
+    "create-ceo": "pnpm --filter @intranet/api create-ceo",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "eslint": "10.16.0",
+    "@eslint/js": "10.0.1",
+    "typescript-eslint": "8.74.0",
+    "prettier": "3.10.1",
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.7",
+    "globals": "17.14.0"
+  }
+}

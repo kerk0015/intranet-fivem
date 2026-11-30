@@ -1,0 +1,22 @@
+{
+  "name": "@intranet/database",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "migrate": "tsx --env-file-if-exists=../../.env src/cli.ts up",
+    "migrate:status": "tsx --env-file-if-exists=../../.env src/cli.ts status"
+  },
+  "dependencies": {
+    "@intranet/shared": "workspace:*",
+    "mysql2": "3.26.0"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15",
+    "@types/node": "22.20.7"
+  }
+}

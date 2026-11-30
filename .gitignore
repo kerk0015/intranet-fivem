@@ -1,0 +1,39 @@
+# Dependencias y builds
+node_modules/
+.pnpm-store/
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# Secretos y entorno
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dumps privados de la base de datos (NUNCA subir a Git)
+/*.sql
+intranet.sql
+dumps/
+backups/
+*.sql.gz
+# Las migraciones versionadas sí se versionan
+!migrations/*.sql
+
+# Datos locales
+storage/
+uploads/
+geoip/*.mmdb
+logs/
+*.log
+
+# Editor / SO
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
