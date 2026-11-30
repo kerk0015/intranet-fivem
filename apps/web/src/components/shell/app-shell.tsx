@@ -228,9 +228,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // El tema guardado en el perfil se aplica una sola vez al iniciar (no debe revertir cambios posteriores).
+  const themeSynced = React.useRef(false);
   React.useEffect(() => {
-    if (me.data?.user.theme && me.data.user.theme !== 'system') setTheme(me.data.user.theme);
-  }, [me.data?.user.theme, setTheme]);
+    if (themeSynced.current || !me.data) return;
+    themeSynced.current = true;
+    if (me.data.user.theme !== 'system') setTheme(me.data.user.theme);
+  }, [me.data, setTheme]);
 
   if (me.isLoading) {
     return <div className="flex min-h-dvh items-center justify-center"><div className="flex flex-col items-center gap-3"><Skeleton className="size-10 rounded-full" /><p className="text-sm text-muted-foreground">Cargando intranet…</p></div></div>;
@@ -248,7 +252,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const toggleTheme = () => {
     const next = resolvedTheme === 'dark' ? 'light' : 'dark';
     setTheme(next);
-    void api('/auth/preferences', { method: 'PATCH', body: { theme: next } }).catch(() => undefined);
+    void api('/auth/preferences', { method: 'PATCH', body: { theme: next } }).then(() => qc.invalidateQueries({ queryKey: ['me'] })).catch(() => undefined);
   };
 
   const brand = (
@@ -320,11 +324,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main id="contenido" className="mx-auto w-full max-w-[1600px] flex-1 px-3 py-5 sm:px-6 sm:py-6">
-          <AnimatePresence mode="wait">
-            <motion.div key={pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-              {children}
-            </motion.div>
-          </AnimatePresence>
+          {/* Solo animación de entrada: un AnimatePresence con salida remontaría la página nueva al terminar la transición. */}
+          <motion.div key={pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
+            {children}
+          </motion.div>
         </main>
       </div>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} navigation={data.navigation} />

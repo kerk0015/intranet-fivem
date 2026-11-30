@@ -83,6 +83,8 @@ export class RedisKV implements KV {
 
 export async function createKV(url: string, required: boolean): Promise<KV> {
   const redis = new Redis(url, { lazyConnect: true, maxRetriesPerRequest: 2, enableOfflineQueue: false });
+  // Sin manejador, ioredis emite 'error' no controlado en cada reintento de reconexión.
+  redis.on('error', (e: Error) => { if (required) process.stderr.write(`[redis] ${e.message}\n`); });
   try {
     await redis.connect();
     return new RedisKV(redis);

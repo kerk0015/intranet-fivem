@@ -23,7 +23,6 @@ const csp = [
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  output: 'standalone',
   // Socket.IO usa la ruta /socket.io/ con barra final: no debe redirigirse.
   skipTrailingSlashRedirect: true,
   transpilePackages: ['@intranet/shared'],

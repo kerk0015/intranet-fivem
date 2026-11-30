@@ -73,7 +73,7 @@ export function DataTable<T>({
           {table && (
             <div className="relative w-full sm:max-w-sm">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input aria-label="Buscar" placeholder={searchPlaceholder ?? 'Buscar…'} value={table.search} onChange={(e) => table.setSearch(e.target.value)} className="pl-8" />
+              <Input aria-label="Buscar en la tabla" placeholder={searchPlaceholder ?? 'Buscar…'} value={table.search} onChange={(e) => table.setSearch(e.target.value)} className="pl-8" />
             </div>
           )}
           {toolbar && <div className="flex flex-wrap items-center gap-2">{toolbar}</div>}

@@ -7,7 +7,7 @@ import { IT } from './env';
 
 /** Recrea la base de pruebas: esquema (sin datos reales) + datos sintéticos + migraciones intranet_*. */
 export default async function setup() {
-  const root = path.resolve(__dirname, '../..');
+  const root = path.resolve(import.meta.dirname, '../..');
   const admin = await mysql.createConnection({
     user: IT.adminUser, password: IT.adminPassword, multipleStatements: true,
     ...(existsSync(IT.adminSocket) ? { socketPath: IT.adminSocket } : { host: IT.host, port: IT.port }),
