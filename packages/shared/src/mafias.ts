@@ -1,5 +1,5 @@
-import { isRecord, safeJsonParse, toStrictInt } from './json.js';
-import { normalizeIdentifier } from './identifiers.js';
+import { isRecord, safeJsonParse, toStrictInt } from './json';
+import { normalizeIdentifier } from './identifiers';
 
 /**
  * Lectura de mafias. Tres sistemas en el dump: `mrv_mafias` (con datos, activo según el dump:

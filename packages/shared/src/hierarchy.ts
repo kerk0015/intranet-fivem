@@ -1,4 +1,4 @@
-import { GRADES, canonicalGrade, type CanonicalGrade } from './grades.js';
+import { GRADES, canonicalGrade, type CanonicalGrade } from './grades';
 
 export interface Actor {
   userId: number;

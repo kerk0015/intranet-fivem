@@ -1,4 +1,4 @@
-import { isRecord, safeJsonParse, toNumberOr, toStrictInt } from './json.js';
+import { isRecord, safeJsonParse, toNumberOr, toStrictInt } from './json';
 
 /**
  * Formato de inventario activo: ox_inventory (verificado en `users.inventory`:

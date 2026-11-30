@@ -1,4 +1,4 @@
-import { GRADES, type CanonicalGrade } from './grades.js';
+import { GRADES, type CanonicalGrade } from './grades';
 
 /**
  * Catálogo de permisos granulares (módulo.acción). Se siembra en `intranet_permissions`

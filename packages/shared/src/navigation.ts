@@ -1,4 +1,4 @@
-import type { PermissionKey } from './permissions.js';
+import type { PermissionKey } from './permissions';
 
 export interface NavItem {
   key: string;

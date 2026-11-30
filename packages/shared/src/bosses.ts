@@ -1,4 +1,4 @@
-import { toStrictInt } from './json.js';
+import { toStrictInt } from './json';
 
 /**
  * Detección de jefes de facción.
