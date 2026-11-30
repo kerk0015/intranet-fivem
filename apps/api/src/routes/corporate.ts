@@ -106,7 +106,13 @@ const corporateRoutes: FastifyPluginAsyncZod = async (app) => {
   });
   app.patch('/tasks/:id', {
     config: { permission: 'tasks.view' },
-    schema: { tags: ['tasks'], params: idParam, body: taskBody.partial().extend({ status: z.enum(['todo', 'in_progress', 'review', 'done']).optional(), progress: z.number().int().min(0).max(100).optional(), position: z.number().int().min(0).max(100000).optional() }) },
+    // Esquema sin valores por defecto: un PATCH solo modifica los campos enviados.
+    schema: { tags: ['tasks'], params: idParam, body: z.object({
+      title: z.string().trim().min(3).max(150).optional(), description: z.string().max(10000).nullable().optional(),
+      priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(), assigneeId: z.number().int().positive().nullable().optional(),
+      departmentId: z.number().int().positive().nullable().optional(), dueAt: z.string().datetime().nullable().optional(),
+      status: z.enum(['todo', 'in_progress', 'review', 'done']).optional(), progress: z.number().int().min(0).max(100).optional(), position: z.number().int().min(0).max(100000).optional(),
+    }).strict() },
   }, async (req) => {
     const t = await queryOne<{ assignee_id: number | null; created_by: number; status: string }>(ctx.db.intranet, 'SELECT assignee_id, created_by, status FROM intranet_tasks WHERE id = ?', [req.params.id]);
     if (!t) throw notFound();
@@ -114,7 +120,7 @@ const corporateRoutes: FastifyPluginAsyncZod = async (app) => {
     const isAssignee = Number(t.assignee_id) === p.userId;
     const canManage = p.permissions.includes('tasks.manage');
     // Protección IDOR: el asignado solo puede mover estado/progreso de su propia tarea.
-    const keys = Object.keys(req.body);
+    const keys = Object.keys(req.body).filter((k) => (req.body as Record<string, unknown>)[k] !== undefined);
     if (!canManage && !(isAssignee && keys.every((k) => ['status', 'progress', 'position'].includes(k)))) throw forbidden();
     const map: Record<string, string> = { title: 'title', description: 'description', priority: 'priority', assigneeId: 'assignee_id', departmentId: 'department_id', dueAt: 'due_at', status: 'status', progress: 'progress', position: 'position' };
     const sets: string[] = []; const vals: (string | number | Date | null)[] = [];

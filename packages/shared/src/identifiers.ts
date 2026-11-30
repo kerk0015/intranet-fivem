@@ -89,7 +89,7 @@ export function normalizeIdentifier(raw: unknown, expected?: IdentifierType): No
       break;
     }
     case 'discord':
-      result = isDiscordSnowflake(v) ? mk('discord', v) : null;
+      result = isDiscordSnowflake(v) && !isSteam64(v) ? mk('discord', v) : null;
       break;
     case 'fivem':
       result = RE_DIGITS.test(v) ? mk('fivem', v) : null;
@@ -118,7 +118,8 @@ function classifyUnprefixed(v: string, expected?: IdentifierType): NormalizedIde
   }
   if (RE_DIGITS.test(v)) {
     // Con tipo esperado, se valida contra ese tipo concreto.
-    if (expected === 'discord') return isDiscordSnowflake(v) ? mk('discord', v) : null;
+    // El rango SteamID64 es tan estrecho que un valor dentro de él se trata siempre como Steam, nunca como Discord.
+    if (expected === 'discord') return isDiscordSnowflake(v) && !isSteam64(v) ? mk('discord', v) : null;
     if (expected === 'steam64') return isSteam64(v) ? mk('steam64', v) : null;
     if (expected === 'fivem') return mk('fivem', v);
     if (isSteam64(v)) return mk('steam64', v);

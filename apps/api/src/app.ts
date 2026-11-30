@@ -59,6 +59,8 @@ export async function buildApp(cfg: AppConfig, overrides: { kv?: KV } = {}): Pro
     timeWindow: '1 minute',
     ...(kv.kind === 'redis' && kv.redis ? { redis: kv.redis } : {}),
     keyGenerator: (req) => req.ip,
+    // En pruebas automatizadas (NODE_ENV=test) el límite solo se aplica si la prueba lo solicita explícitamente.
+    ...(cfg.NODE_ENV === 'test' ? { allowList: (req: { headers: Record<string, unknown> }) => req.headers['x-test-ratelimit'] !== 'on' } : {}),
   });
   if (cfg.OPENAPI_ENABLED || cfg.NODE_ENV !== 'production') {
     await app.register(swagger, {

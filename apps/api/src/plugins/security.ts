@@ -28,7 +28,9 @@ export default fp(async function security(app: FastifyInstance) {
     reply.header('x-correlation-id', req.correlationId);
   });
 
-  app.addHook('preHandler', async (req, reply) => {
+  // preValidation: la autenticación y los permisos se comprueban ANTES de validar el cuerpo,
+  // así un usuario sin permisos nunca obtiene información del esquema de la ruta.
+  app.addHook('preValidation', async (req, reply) => {
     const config = req.routeOptions.config;
     if (config.bridge) return; // validado por el plugin del bridge
     if (!SAFE_METHODS.has(req.method)) checkCsrf(req, ctx.cfg.PUBLIC_URL);

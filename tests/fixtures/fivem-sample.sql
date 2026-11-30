@@ -28,7 +28,7 @@ INSERT INTO player_houses (house, citizenid, owner, keyholders) VALUES ('casa pr
 INSERT INTO house_bills (house, total, breakdown) VALUES ('casa prueba',100,'{"water":50,"electricity":50}');
 INSERT INTO properties (name, label, entering, price) VALUES ('Prop1','Propiedad de prueba','{"x":1.0,"y":2.0,"z":3.0}',1000);
 INSERT INTO billing (identifier, sender, target_type, target, label, amount) VALUES ('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2','society','society_police','Multa de prueba',500);
-INSERT INTO bm_admin_users (id, steam_id, discord_id, discord_name, grade, active) VALUES (10,'110000100000001','300000000000000010','admin_prueba',50,1),(11,NULL,'300000000000000011','inactivo',80,0),(12,NULL,'300000000000000012','grado_99',99,1);
+INSERT INTO bm_admin_users (id, steam_id, discord_id, discord_name, grade, active) VALUES (10,'110000100000001','300000000000000010','admin_prueba',50,1),(11,NULL,'300000000000000011','inactivo',80,0),(12,NULL,'300000000000000012','grado_99',99,1),(13,NULL,'300000000000000013','admin_prueba_2',50,1);
 INSERT INTO admin_permissions (grade, permission, allowed) VALUES (30,'kick',1),(30,'warn',1),(50,'kick',1),(50,'warn',1),(50,'ban',1),(50,'setjob',1),(80,'ban',1),(80,'freeze',1),(100,'ban',1),(100,'kick',1);
 INSERT INTO bm_bans (ban_id, target_name, reason, staff_name, staff_identifier, duration_label, created_at, expires_at, active) VALUES ('BAN0001','Prueba Dos','Prueba de baneo','admin_prueba','license:bbbb','7 días',UTC_TIMESTAMP(), DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 DAY),1);
 INSERT INTO bm_ban_identifiers (ban_id, identifier) VALUES ('BAN0001','license:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2');
