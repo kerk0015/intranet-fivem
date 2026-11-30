@@ -8,7 +8,7 @@ import { Switch } from '@/components/ui/misc';
 import { fmtDate, GRADE_LABEL } from '@/lib/format';
 import { useAction, useApi } from '@/lib/hooks';
 
-interface Setting { key: string; value: string; updated_at: string }
+interface Setting { key: string; value: unknown; updated_at: string }
 type Kind = { type: 'number'; min: number; max: number; unit?: string } | { type: 'boolean' } | { type: 'text' } | { type: 'grade' };
 const DEFS: Record<string, { label: string; group: string; kind: Kind; help?: string }> = {
   'security.session_ttl_hours': { label: 'Duración máxima de sesión', group: 'Seguridad', kind: { type: 'number', min: 1, max: 168, unit: 'horas' } },
@@ -26,7 +26,7 @@ const DEFS: Record<string, { label: string; group: string; kind: Kind; help?: st
 
 function SettingRow({ s }: { s: Setting }) {
   const def = DEFS[s.key];
-  const parsed = JSON.parse(s.value) as unknown;
+  const parsed: unknown = typeof s.value === 'string' ? JSON.parse(s.value) : s.value;
   const [value, setValue] = useState<unknown>(parsed);
   const save = useAction<{ value: unknown; reason: string }>({ method: 'PUT', path: `/settings/${s.key}`, invalidate: [['settings']], success: 'Configuración guardada' });
   if (!def) return null;

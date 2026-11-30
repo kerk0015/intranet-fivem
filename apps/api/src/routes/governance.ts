@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import { auditHash } from '../lib/audit.js';
 import { execute, likeEscape, query, queryList, queryOne } from '@intranet/database';
 import {
-  ALL_PERMISSIONS, CEO_ONLY_PERMISSIONS, GRADE_LABELS, PERMISSIONS, isPermissionKey, normalizeIdentifier, paginationQuery, reasonSchema, type PermissionKey,
+  ALL_PERMISSIONS, CEO_ONLY_PERMISSIONS, asJson, jsonText, GRADE_LABELS, PERMISSIONS, isPermissionKey, normalizeIdentifier, paginationQuery, reasonSchema, type PermissionKey,
 } from '@intranet/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -134,7 +134,7 @@ const governanceRoutes: FastifyPluginAsyncZod = async (app) => {
     const rows = await query<Record<string, unknown>>(ctx.db.intranet, 'SELECT * FROM intranet_audit_logs ORDER BY id');
     let prev: string | null = null; let broken: number | null = null;
     for (const r of rows) {
-      const payload = { uuid: r['uuid'], actor: r['actor_user_id'] === null ? null : Number(r['actor_user_id']), action: r['action'], module: r['module'], entityType: r['entity_type'], entityId: r['entity_id'], reason: r['reason'], status: r['status'], before: r['before_data'], after: r['after_data'], correlationId: r['correlation_id'], createdAt: new Date(r['created_at'] as string).toISOString() };
+      const payload = { uuid: r['uuid'], actor: r['actor_user_id'] === null ? null : Number(r['actor_user_id']), action: r['action'], module: r['module'], entityType: r['entity_type'], entityId: r['entity_id'], reason: r['reason'], status: r['status'], before: jsonText(r['before_data']), after: jsonText(r['after_data']), correlationId: r['correlation_id'], createdAt: new Date(r['created_at'] as string).toISOString() };
       if (r['prev_hash'] !== prev || auditHash(prev, payload) !== r['hash']) { broken = Number(r['id']); break; }
       prev = String(r['hash']);
     }
@@ -355,7 +355,7 @@ const governanceRoutes: FastifyPluginAsyncZod = async (app) => {
       r.display_name AS requested_by, a.requested_by AS requested_by_id, s.display_name AS resolved_by FROM intranet_approvals a LEFT JOIN intranet_users t ON t.id = a.target_user_id
       LEFT JOIN intranet_users r ON r.id = a.requested_by LEFT JOIN intranet_users s ON s.id = a.resolved_by ORDER BY a.status = 'pending' DESC, a.created_at DESC LIMIT 200`));
   app.post('/approvals/:id/resolve', { config: { permission: 'approvals.resolve' }, schema: { tags: ['ceo'], params: idParam, body: z.object({ approve: z.boolean(), note: reasonSchema }) } }, async (req) => {
-    const a = await queryOne<{ id: number; action: string; target_user_id: number | null; payload: string; status: string; requested_by: number; expires_at: Date }>(ctx.db.intranet, 'SELECT * FROM intranet_approvals WHERE id = ?', [req.params.id]);
+    const a = await queryOne<{ id: number; action: string; target_user_id: number | null; payload: unknown; status: string; requested_by: number; expires_at: Date }>(ctx.db.intranet, 'SELECT * FROM intranet_approvals WHERE id = ?', [req.params.id]);
     if (!a) throw notFound();
     if (a.status !== 'pending' || new Date(a.expires_at) < new Date()) throw conflict('La solicitud ya no está pendiente.');
     await assertApprover(ctx, req.principal!.userId, Number(a.requested_by), a.target_user_id === null ? null : Number(a.target_user_id));
@@ -364,7 +364,7 @@ const governanceRoutes: FastifyPluginAsyncZod = async (app) => {
       await audit(req, { action: 'approval.reject', module: 'ceo', entityType: 'approval', entityId: a.id, reason: req.body.note });
       return { ok: true, status: 'rejected' };
     }
-    const input = JSON.parse(a.payload) as StaffActionInput;
+    const input = asJson<StaffActionInput>(a.payload);
     const requester = await queryOne<{ display_name: string }>(ctx.db.intranet, 'SELECT display_name FROM intranet_users WHERE id = ?', [a.requested_by]);
     try {
       const res = await executeStaffAction(ctx, { userId: Number(a.requested_by), grade: 100, label: requester?.display_name ?? 'CEO' }, Number(a.target_user_id), input, req.correlationId);

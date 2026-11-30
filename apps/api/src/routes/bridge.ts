@@ -1,6 +1,6 @@
 import { sha256Hex, verifyBridgeSignature } from '@intranet/auth';
 import { execute, queryList, queryOne, transaction } from '@intranet/database';
-import { normalizeIdentifierList, type NormalizedIdentifier } from '@intranet/shared';
+import { asJson, normalizeIdentifierList, type NormalizedIdentifier } from '@intranet/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { writeAudit } from '../lib/audit.js';
@@ -224,12 +224,12 @@ const bridgeRoutes: FastifyPluginAsyncZod = async (app) => {
       const [rows] = await conn.query(
         "SELECT id, type, payload FROM intranet_action_queue WHERE status = 'pending' AND expires_at > UTC_TIMESTAMP(3) ORDER BY created_at LIMIT ? FOR UPDATE SKIP LOCKED",
         [req.body.limit]);
-      const list = rows as { id: string; type: string; payload: string }[];
+      const list = rows as { id: string; type: string; payload: unknown }[];
       if (list.length) {
         await conn.query("UPDATE intranet_action_queue SET status = 'executing', claimed_at = UTC_TIMESTAMP(3), attempts = attempts + 1 WHERE id IN (?)", [list.map((r) => r.id)]);
       }
       for (const r of list) ctx.realtime.toPermission('fivem.actions', 'action:update', { id: r.id, status: 'executing', error: null });
-      return { actions: list.map((r) => ({ id: r.id, type: r.type, payload: JSON.parse(r.payload) as unknown })) };
+      return { actions: list.map((r) => ({ id: r.id, type: r.type, payload: asJson(r.payload) })) };
     });
   });
 

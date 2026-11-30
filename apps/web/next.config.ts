@@ -24,11 +24,14 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   output: 'standalone',
+  // Socket.IO usa la ruta /socket.io/ con barra final: no debe redirigirse.
+  skipTrailingSlashRedirect: true,
   transpilePackages: ['@intranet/shared'],
   async rewrites() {
     return [
       { source: '/api/:path*', destination: `${API_INTERNAL_URL}/api/:path*` },
-      { source: '/socket.io/:path*', destination: `${API_INTERNAL_URL}/socket.io/:path*` },
+      { source: '/socket.io/', destination: `${API_INTERNAL_URL}/socket.io/` },
+      { source: '/socket.io/:path+', destination: `${API_INTERNAL_URL}/socket.io/:path+` },
     ];
   },
   async headers() {

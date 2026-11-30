@@ -15,7 +15,7 @@ interface Player {
   identifier: string; name: string | null; firstname: string | null; lastname: string | null; dateOfBirth: string | null; sex: string | null; height: number | null; phone: string | null;
   avatar: string | null; fivemName: string | null; job: JobRef; job2: JobRef; group: string | null; inGameAdminLevel: number | null;
   mafias: { source: string; id: number; name: string; role: string; rank: number | null }[]; staffAccount: { userId: number; displayName: string } | null;
-  connection: { online: boolean; source: string; serverId: number | null; lastServerIdDb: number | null; lastDisconnect: string | null; playtimeMinutes: number | null; ping: number | null };
+  connection: { online: boolean; source: string; serverId: number | null; lastServerIdDb: number | null; lastDisconnect: string | null; playtimeRaw: number | null; ping: number | null };
   state: {
     live: { health: number | null; maxHealth: number | null; armor: number | null; isDead: boolean | null; updatedAt: string } | null;
     lastRecorded: { health: number | null; maxHealth: number | null; armor: number | null; hunger: number | null; thirst: number | null; stress: number | null; isDead: boolean | null; recordedAt: string } | null;
@@ -264,7 +264,7 @@ export default function PlayerPage({ params }: { params: Promise<{ identifier: s
                 <Section title="Conexión">
                   <KeyValue items={[
                     ['Estado', <OnlineDot key="o" online={p.connection.online} />], ['ID actual de FiveM', p.connection.serverId ?? '—'], ['Ping', p.connection.ping !== null ? `${p.connection.ping} ms` : '—'],
-                    ['Última desconexión', fmtDate(p.connection.lastDisconnect)], ['Tiempo acumulado', fmtDuration((p.connection.playtimeMinutes ?? 0) * 60)],
+                    ['Última desconexión', fmtDate(p.connection.lastDisconnect)], ['Tiempo acumulado (users.tiempo_acumulado)', `${fmtNumber(p.connection.playtimeRaw)} · unidad según el recurso`],
                     ['K/D', `${fmtNumber(p.stats.kills)} / ${fmtNumber(p.stats.deaths)}`],
                   ]} />
                 </Section>

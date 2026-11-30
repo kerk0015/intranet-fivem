@@ -93,7 +93,7 @@ const playersRoutes: FastifyPluginAsyncZod = async (app) => {
           online: live ? Boolean(lp) : Number(r['online']) === 1,
           onlineSource: live ? 'bridge' : 'database',
           serverId: lp?.serverId ?? null,
-          lastDisconnect: r['last_disconnect'], playtimeMinutes: toStrictInt(r['tiempo_acumulado']),
+          lastDisconnect: r['last_disconnect'], playtimeRaw: toStrictInt(r['tiempo_acumulado']),
           mafias: midx.get(id) ?? [],
           steam64: normalizeIdentifier(r['steam'], 'steam64')?.value ?? normalizeIdentifier(r['steam_id'], 'steam64')?.value ?? null,
           discordId: normalizeIdentifier(r['discord_id'], 'discord')?.value ?? null,
@@ -160,7 +160,7 @@ const playersRoutes: FastifyPluginAsyncZod = async (app) => {
         source: liveAvailable ? 'bridge' : 'database',
         serverId: live?.serverId ?? null,
         lastServerIdDb: toStrictInt(u['last_server_id']),
-        lastDisconnect: u['last_disconnect'], playtimeMinutes: toStrictInt(u['tiempo_acumulado']), ping: live?.ping ?? null,
+        lastDisconnect: u['last_disconnect'], playtimeRaw: toStrictInt(u['tiempo_acumulado']), ping: live?.ping ?? null,
       },
       state: {
         live: live ? { health: live.health, maxHealth: live.maxHealth, armor: live.armor, isDead: live.isDead, updatedAt: live.updatedAt } : null,

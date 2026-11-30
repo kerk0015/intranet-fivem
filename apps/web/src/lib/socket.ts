@@ -5,7 +5,7 @@ let socket: Socket | null = null;
 
 /** Conexión Socket.IO autenticada con la cookie de sesión (mismo origen). */
 export function getSocket(): Socket {
-  socket ??= io({ path: '/socket.io', withCredentials: true, transports: ['websocket', 'polling'], reconnectionDelayMax: 10_000 });
+  socket ??= io({ path: '/socket.io', withCredentials: true, transports: ['polling', 'websocket'], reconnectionDelayMax: 10_000 });
   return socket;
 }
 

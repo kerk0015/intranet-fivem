@@ -45,9 +45,9 @@ export function StatCard({ label, value, icon, hint, tone = 'default', href, una
     <Card className={cn('group h-full p-4 transition-colors', href && 'hover:border-primary/50')}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-xs font-medium text-muted-foreground">{label}</p>
+          <p className="line-clamp-2 text-xs font-medium text-muted-foreground">{label}</p>
           <p className="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight">
-            {value === null || value === undefined ? <span className="text-base font-medium text-muted-foreground" title={unavailable}>No disponible</span> : <AnimatedNumber value={value} />}
+            {value === null || value === undefined ? <span className="text-sm font-medium text-muted-foreground" title={unavailable}>No disponible</span> : <AnimatedNumber value={value} />}
           </p>
           {(hint || (value == null && unavailable)) && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{value == null && unavailable ? unavailable : hint}</p>}
         </div>

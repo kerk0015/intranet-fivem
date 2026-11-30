@@ -52,3 +52,17 @@ export function toNumberOr(v: unknown, fallback: number): number {
   if (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v))) return Number(v);
   return fallback;
 }
+
+/**
+ * MariaDB declara como JSON las columnas `LONGTEXT CHECK (JSON_VALID(col))` y mysql2 las devuelve ya parseadas;
+ * otras columnas JSON llegan como texto. Esta función acepta ambos casos.
+ */
+export function asJson<T = unknown>(v: unknown): T {
+  return (typeof v === 'string' ? JSON.parse(v) : v) as T;
+}
+
+/** Serializa de forma estable un valor JSON que puede llegar como texto u objeto. */
+export function jsonText(v: unknown): string | null {
+  if (v === null || v === undefined) return null;
+  return typeof v === 'string' ? v : JSON.stringify(v);
+}

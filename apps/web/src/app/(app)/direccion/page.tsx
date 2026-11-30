@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/card';
 import { fmtDate, GRADE_LABEL } from '@/lib/format';
 import { useAction, useApi, useMe } from '@/lib/hooks';
 
-interface Approval { id: number; action: string; target: string | null; payload: string; reason: string; status: string; created_at: string; expires_at: string; requested_by: string; requested_by_id: number; resolved_by: string | null; resolution_note: string | null }
+interface Approval { id: number; action: string; target: string | null; payload: unknown; reason: string; status: string; created_at: string; expires_at: string; requested_by: string; requested_by_id: number; resolved_by: string | null; resolution_note: string | null }
 const ACTION: Record<string, string> = { 'staff.promote': 'Ascenso', 'staff.demote': 'Descenso', 'staff.dismiss': 'Destitución', 'staff.suspend': 'Suspensión' };
 
 export default function CeoPanelPage() {
@@ -31,7 +31,7 @@ export default function CeoPanelPage() {
         <QueryState query={q}>
           {(list) => list.length === 0 ? <EmptyState title="No hay solicitudes" /> : (
             <ul className="divide-y divide-border">{list.map((a) => {
-              const payload = JSON.parse(a.payload) as { newGrade?: number };
+              const payload = (typeof a.payload === 'string' ? JSON.parse(a.payload) : a.payload) as { newGrade?: number };
               const own = a.requested_by_id === me.data?.user.id;
               return (
                 <li key={a.id} className="flex flex-wrap items-center gap-2 py-3 text-sm">

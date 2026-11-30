@@ -11,12 +11,12 @@ import { Badge } from '@/components/ui/badge';
 import { NativeSelect } from '@/components/ui/input';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/menus';
 import { qs } from '@/lib/api';
-import { fmtDate, fmtDuration } from '@/lib/format';
+import { fmtDate, fmtNumber } from '@/lib/format';
 import { useApi } from '@/lib/hooks';
 
 export interface PlayerRow {
   identifier: string; name: string | null; job: string; jobLabel: string; jobGrade: number | null; job2: string; job2Label: string; job2Grade: number | null;
-  isDead: boolean; online: boolean; onlineSource: string; serverId: number | null; lastDisconnect: string | null; playtimeMinutes: number | null;
+  isDead: boolean; online: boolean; onlineSource: string; serverId: number | null; lastDisconnect: string | null; playtimeRaw: number | null;
   mafias: { name: string; role: string }[]; steam64: string | null; discordId: string | null;
 }
 
@@ -43,7 +43,7 @@ export function PlayerDirectory({ title, description, characterView }: { title: 
     { id: 'mafia', header: 'Mafia', cell: ({ row }) => row.original.mafias.length ? row.original.mafias.map((m) => <Badge key={m.name} variant={m.role === 'boss' ? 'destructive' : 'secondary'}>{m.name}{m.role === 'boss' ? ' · Jefe' : ''}</Badge>) : <span className="text-muted-foreground">—</span> },
     ...(characterView ? [{ id: 'dead', header: 'Estado', cell: ({ row }: { row: { original: PlayerRow } }) => row.original.isDead ? <Badge variant="destructive">Muerto</Badge> : <Badge variant="success">Vivo</Badge> } as ColumnDef<PlayerRow, unknown>] : []),
     { id: 'online', header: 'Conexión', cell: ({ row }) => <div className="flex items-center gap-1.5"><OnlineDot online={row.original.online} />{row.original.serverId !== null && <Badge variant="outline">ID {row.original.serverId}</Badge>}</div> },
-    { id: 'time', header: 'Tiempo acumulado', enableSorting: true, cell: ({ row }) => fmtDuration((row.original.playtimeMinutes ?? 0) * 60) },
+    { id: 'time', header: 'Tiempo acumulado', enableSorting: true, cell: ({ row }) => <span title="Valor de users.tiempo_acumulado (unidad definida por el recurso que lo escribe)">{fmtNumber(row.original.playtimeRaw)}</span> },
     { id: 'disconnect', header: 'Última desconexión', enableSorting: true, cell: ({ row }) => <span className="text-muted-foreground">{fmtDate(row.original.lastDisconnect)}</span> },
   ];
 

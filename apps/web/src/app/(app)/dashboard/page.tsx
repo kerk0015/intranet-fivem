@@ -50,7 +50,7 @@ export default function DashboardPage() {
       <PageHeader title="Dashboard" description="Visión general del servidor con datos reales de SQL y de FiveM en tiempo real." actions={<RangeFilter value={range} onChange={setRange} />} />
       <QueryState query={summary} skeleton={<div className="grid grid-cols-2 gap-3 md:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-24" />)}</div>}>
         {(s) => (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
             <StatCard label="Jugadores registrados" value={s.players.registered} icon={<Users />} href="/jugadores" />
             <StatCard label="Conectados ahora" value={s.players.online} icon={<Wifi />} tone="success" hint={s.players.maxPlayers ? `Capacidad máxima: ${s.players.maxPlayers}` : undefined} unavailable={BRIDGE_HINT} href="/jugadores/conectados" />
             <StatCard label="Conexiones 24 h" value={s.players.connections24h} icon={<Clock />} hint="Jugadores únicos" unavailable="Aún no hay conexiones registradas por el bridge" />

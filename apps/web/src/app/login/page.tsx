@@ -52,9 +52,9 @@ function LoginForm() {
       <Field label="Usuario" error={form.formState.errors.username?.message}>
         <Input autoComplete="username" autoFocus {...form.register('username')} aria-invalid={Boolean(form.formState.errors.username)} />
       </Field>
-      <Field label="Contraseña" error={form.formState.errors.password?.message}>
+      <Field label="Contraseña" htmlFor="login-password" error={form.formState.errors.password?.message}>
         <div className="relative">
-          <Input type={show ? 'text' : 'password'} autoComplete="current-password" className="pr-10" {...form.register('password')} aria-invalid={Boolean(form.formState.errors.password)} />
+          <Input id="login-password" type={show ? 'text' : 'password'} autoComplete="current-password" className="pr-10" {...form.register('password')} aria-invalid={Boolean(form.formState.errors.password)} />
           <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
             {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>
