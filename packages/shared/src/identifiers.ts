@@ -77,7 +77,7 @@ export function normalizeIdentifier(raw: unknown, expected?: IdentifierType): No
   // ESX multicharacter: "char1:<license>"
   if (prefix && /^char\d+$/.test(prefix)) prefix = 'license';
 
-  let result: NormalizedIdentifier | null = null;
+  let result: NormalizedIdentifier | null;
   switch (prefix) {
     case 'license':
     case 'license2':

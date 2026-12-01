@@ -2,7 +2,7 @@
 import { JOB_CATEGORIES, JOB_CATEGORY_LABELS } from '@intranet/shared';
 import { Crown } from 'lucide-react';
 import Link from 'next/link';
-import { use, useEffect, useState } from 'react';
+import { use, useState } from 'react';
 import { ConfirmReason } from '@/components/confirm';
 import { EmptyState, KeyValue, PageHeader, QueryState, Section } from '@/components/common';
 import { OnlineDot } from '@/components/player-bits';
@@ -30,7 +30,6 @@ function SettingsForm({ d }: { d: Detail }) {
   const [offDutyOf, setOffDutyOf] = useState(d.setting?.offDutyOf ?? '');
   const [logo, setLogo] = useState(d.setting?.logoUrl ?? '');
   const [active, setActive] = useState(d.setting?.active ?? true);
-  useEffect(() => { setCategory(d.setting?.category ?? 'other'); }, [d.setting?.category]);
   const save = useAction<Record<string, unknown>>({ method: 'PUT', path: `/factions/${d.name}/settings`, invalidate: [['factions']], success: 'Configuración guardada' });
   return (
     <Section title="Clasificación administrativa" description="Define si el trabajo es una organización (para jefaturas) y su categoría. Los alias fuera de servicio deben verificarse manualmente.">

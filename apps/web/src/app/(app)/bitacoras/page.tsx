@@ -18,7 +18,7 @@ const SOURCE: Record<string, string> = { intranet: 'Intranet', bridge: 'FiveM (b
 function exportCsv(rows: Report['staff']) {
   const header = 'Miembro;Rango;Horas;Sesiones;Departamentos\n';
   const body = rows.map((r) => [r.name, r.grade, (r.seconds / 3600).toFixed(2), r.sessions, r.departments.join(', ')].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
-  const url = URL.createObjectURL(new Blob([`﻿${header}${body}`], { type: 'text/csv;charset=utf-8' }));
+  const url = URL.createObjectURL(new Blob([`\uFEFF${header}${body}`], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a'); a.href = url; a.download = 'bitacoras.csv'; a.click(); URL.revokeObjectURL(url);
 }
 

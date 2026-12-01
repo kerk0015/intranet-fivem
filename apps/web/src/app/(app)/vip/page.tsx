@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import { EmptyState, PageHeader, QueryState, Section } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { fmtDate, fmtMoneyIC, fmtNumber } from '@/lib/format';
@@ -7,13 +8,14 @@ import { useApi } from '@/lib/hooks';
 type VipRow = { id: number; identifier: string; type_vip: string; vipcoins: number; bank: number; armoryvip: number; vehicleshopvip: number; inventoryLimit: number; expiration: string | null; whenused: string | null };
 
 function VipTable({ rows }: { rows: VipRow[] }) {
+  const [now] = useState(() => Date.now());
   if (!rows.length) return <EmptyState title="Sin registros" />;
   const license = (s: string) => s.replace(/^license:/, '');
   return (
     <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm">
       <thead className="text-xs text-muted-foreground"><tr><th className="py-2 text-left">Jugador</th><th className="text-left">Tipo</th><th className="text-left">Monedas</th><th className="text-left">Banco IC</th><th className="text-left">Beneficios</th><th className="text-left">Vence</th></tr></thead>
       <tbody>{rows.map((r) => {
-        const expired = r.expiration && new Date(r.expiration).getTime() < Date.now();
+        const expired = r.expiration && new Date(r.expiration).getTime() < now;
         return (
           <tr key={r.id} className="border-t border-border">
             <td className="py-2"><a className="font-mono text-xs hover:underline" href={`/jugadores/${license(r.identifier)}`}>{license(r.identifier).slice(0, 14)}…</a></td>

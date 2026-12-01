@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
 import { Avatar } from '@/components/ui/misc';
-import { api, ApiError } from '@/lib/api';
+import { api, ApiError, navigateToApi } from '@/lib/api';
 import { fmtDate, fmtRelative } from '@/lib/format';
 import { useAction, useApi, useMe } from '@/lib/hooks';
 
@@ -64,7 +64,7 @@ function ProfileInner() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">Discord</span>
                   {m.user.discordId ? <><Badge variant="success">Vinculado</Badge><Mono>{m.user.discordId}</Mono></> : <Badge variant="secondary">No vinculado</Badge>}
-                  {m.features.discord && !m.user.discordId && <Button size="sm" variant="outline" className="ml-auto" onClick={() => { window.location.href = '/api/auth/discord?link=1'; }}>Vincular con Discord</Button>}
+                  {m.features.discord && !m.user.discordId && <Button size="sm" variant="outline" className="ml-auto" onClick={() => navigateToApi('/api/auth/discord?link=1')}>Vincular con Discord</Button>}
                 </div>
                 <div className="grid gap-2">
                   <span className="flex items-center gap-2 font-medium"><Gamepad2 className="size-4" /> Cuenta de FiveM</span>

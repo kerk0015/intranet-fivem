@@ -26,9 +26,12 @@ import { CommandPalette } from './command-palette';
 interface ServerStatus { online: boolean; players: number; maxPlayers: number; bridgeConnected: boolean; lastHeartbeatAt: string | null }
 interface Notif { id: number; type: string; title: string; body: string | null; link: string | null; read_at: string | null; created_at: string }
 
+/** Preferencia local (solo conveniencia por navegador). El shell se renderiza tras cargar /auth/me, nunca en SSR. */
 function useLocalStorage(key: string, initial: boolean): [boolean, (v: boolean) => void] {
-  const [v, setV] = React.useState(initial);
-  React.useEffect(() => { try { const s = localStorage.getItem(key); if (s !== null) setV(s === '1'); } catch { /* sin almacenamiento */ } }, [key]);
+  const [v, setV] = React.useState(() => {
+    if (typeof window === 'undefined') return initial;
+    try { const s = localStorage.getItem(key); return s === null ? initial : s === '1'; } catch { return initial; }
+  });
   return [v, (n: boolean) => { setV(n); try { localStorage.setItem(key, n ? '1' : '0'); } catch { /* ignorar */ } }];
 }
 
@@ -73,7 +76,17 @@ function Sidebar({ navigation, collapsed, onNavigate }: { navigation: NavSection
   );
 }
 
-function ServerIndicator({ realtime }: { realtime: boolean }) {
+/** Estado de la conexión Socket.IO como store externo (sin setState dentro de efectos). */
+function useRealtimeConnected(): boolean {
+  return React.useSyncExternalStore(
+    (cb) => { const s = getSocket(); s.on('connect', cb); s.on('disconnect', cb); return () => { s.off('connect', cb); s.off('disconnect', cb); }; },
+    () => getSocket().connected,
+    () => false,
+  );
+}
+
+function ServerIndicator() {
+  const realtime = useRealtimeConnected();
   const qc = useQueryClient();
   const status = useQuery({ queryKey: ['status'], queryFn: () => api<{ fivem: ServerStatus }>('/status'), refetchInterval: 30_000 });
   React.useEffect(() => {
@@ -201,7 +214,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useLocalStorage('sidebar:collapsed', false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [paletteOpen, setPaletteOpen] = React.useState(false);
-  const [realtime, setRealtime] = React.useState(false);
 
   React.useEffect(() => {
     const r = me.data?.restriction;
@@ -212,12 +224,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     if (!me.data || me.data.restriction) return;
     const s = getSocket();
-    const on = () => setRealtime(true);
-    const off = () => setRealtime(false);
     const revoked = (p: { reason: string }) => { toast.error(`Tu sesión fue cerrada: ${p.reason}`); closeSocket(); qc.clear(); router.replace('/login'); };
-    s.on('connect', on); s.on('disconnect', off); s.on('session:revoked', revoked);
-    if (s.connected) setRealtime(true);
-    return () => { s.off('connect', on); s.off('disconnect', off); s.off('session:revoked', revoked); };
+    s.on('session:revoked', revoked);
+    return () => { s.off('session:revoked', revoked); };
   }, [me.data, qc, router]);
 
   React.useEffect(() => {
@@ -296,7 +305,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Search /> Buscar… <kbd className="ml-auto rounded border border-border px-1 text-[10px]">Ctrl K</kbd>
             </Button>
             <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setPaletteOpen(true)} aria-label="Buscar"><Search /></Button>
-            <ServerIndicator realtime={realtime} />
+            <ServerIndicator />
             <Notifications />
             <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Cambiar tema">{resolvedTheme === 'dark' ? <Sun /> : <Moon />}</Button>
             <DropdownMenu>

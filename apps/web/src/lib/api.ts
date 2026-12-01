@@ -52,6 +52,8 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
   if (!res.ok) {
     const e = (data ?? {}) as { error?: string; message?: string; details?: unknown; correlationId?: string };
     if (res.status === 401 && typeof window !== 'undefined' && !window.location.pathname.startsWith('/login') && !path.startsWith('/auth/login')) {
+      // Recarga completa intencional: descarta todo el estado en memoria de la sesión expirada.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
     }
     throw new ApiError(res.status, e.error ?? 'ERROR', e.message ?? 'Error inesperado', e.details, e.correlationId);
@@ -64,4 +66,10 @@ export function qs(params: Record<string, string | number | boolean | null | und
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') sp.set(k, String(v));
   const s = sp.toString();
   return s ? `?${s}` : '';
+}
+
+/** Navegación completa a un endpoint de la API (p. ej. Discord OAuth2), que no es una página de Next. */
+export function navigateToApi(path: string) {
+   
+  window.location.href = path;
 }

@@ -90,7 +90,7 @@ export async function createKV(url: string, required: boolean): Promise<KV> {
     return new RedisKV(redis);
   } catch (e) {
     redis.disconnect();
-    if (required) throw new Error(`No se pudo conectar a Redis (${url}): ${(e as Error).message}`);
+    if (required) throw new Error(`No se pudo conectar a Redis (${url}): ${(e as Error).message}`, { cause: e });
     return new MemoryKV();
   }
 }
