@@ -1,0 +1,19 @@
+[Unit]
+Description=Intranet FiveM - API
+After=network.target mariadb.service redis-server.service
+
+[Service]
+Type=simple
+User=intranet
+WorkingDirectory=/opt/intranet/apps/api
+ExecStart=/usr/bin/node --env-file=/opt/intranet/.env dist/index.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/intranet/logs
+
+[Install]
+WantedBy=multi-user.target

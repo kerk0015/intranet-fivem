@@ -1,0 +1,20 @@
+[Unit]
+Description=Intranet FiveM - Web (Next.js)
+After=network.target intranet-api.service
+
+[Service]
+Type=simple
+User=intranet
+WorkingDirectory=/opt/intranet/apps/web
+Environment=NODE_ENV=production
+ExecStart=/opt/intranet/node_modules/.bin/pnpm exec next start --port 3000 --hostname 127.0.0.1
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/intranet/apps/web/.next
+
+[Install]
+WantedBy=multi-user.target
