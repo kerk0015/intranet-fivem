@@ -3,8 +3,8 @@ import './globals.css';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
-  title: { default: 'Intranet', template: '%s · Intranet' },
-  description: 'Intranet corporativa interna de administración del servidor FiveM.',
+  title: { default: 'Maleanteo RP - Intranet', template: '%s · Maleanteo RP - Intranet' },
+  description: 'Intranet interna de administración del servidor Maleanteo RP.',
   robots: { index: false, follow: false },
 };
 

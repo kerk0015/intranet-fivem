@@ -266,8 +266,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const brand = (
     <div className="flex h-14 items-center gap-2 border-b border-white/5 px-4">
-      <div className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-secondary text-xs font-bold text-white">IN</div>
-      {!collapsed && <span className="truncate text-sm font-semibold text-sidebar-foreground">Intranet</span>}
+      <div className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-secondary text-xs font-bold text-white">MR</div>
+      {!collapsed && <span className="truncate text-sm font-semibold text-sidebar-foreground">Maleanteo RP - Intranet</span>}
     </div>
   );
 

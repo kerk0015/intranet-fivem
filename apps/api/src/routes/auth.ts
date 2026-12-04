@@ -169,7 +169,7 @@ const authRoutes: FastifyPluginAsyncZod = async (app) => {
     if (p.totpEnabled) throw badRequest('La verificación en dos pasos ya está activada.');
     const secret = generateTotpSecret();
     await ctx.kv.set(`totp:pending:${p.userId}`, ctx.cipher.encrypt(Buffer.from(secret).toString('base64')), 600);
-    const uri = totpUri('Intranet FiveM', p.username, secret);
+    const uri = totpUri('Maleanteo RP', p.username, secret);
     return { uri, secret: totpSecretToBase32(secret), qr: await QRCode.toDataURL(uri, { margin: 1, width: 220 }) };
   });
 

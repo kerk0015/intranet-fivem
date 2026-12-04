@@ -7,7 +7,7 @@ Leyenda: ✅ implementado y verificado · 🟡 implementado con limitaciones · 
 | Fase | Estado |
 |---|---|
 | 1. Análisis SQL y recursos | ✅ `docs/database-analysis.md` |
-| 2. Arquitectura y migraciones | ✅ `docs/architecture.md`, `migrations/0001–0006` |
+| 2. Arquitectura y migraciones | ✅ `docs/architecture.md`, `migrations/0001–0007` |
 | 3. Autenticación, cuentas y permisos | ✅ |
 | 4. Diseño visual y componentes | ✅ |
 | 5. Jugadores, facciones y mafias | ✅ |

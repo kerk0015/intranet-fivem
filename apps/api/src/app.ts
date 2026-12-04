@@ -65,7 +65,7 @@ export async function buildApp(cfg: AppConfig, overrides: { kv?: KV } = {}): Pro
   if (cfg.OPENAPI_ENABLED || cfg.NODE_ENV !== 'production') {
     await app.register(swagger, {
       openapi: {
-        info: { title: 'Intranet FiveM API', version: '1.0.0', description: 'API interna. Todas las rutas requieren sesión salvo las marcadas como públicas.' },
+        info: { title: 'Maleanteo RP - Intranet API', version: '1.0.0', description: 'API interna. Todas las rutas requieren sesión salvo las marcadas como públicas.' },
         components: { securitySchemes: { session: { type: 'apiKey', in: 'cookie', name: cfg.SESSION_COOKIE_NAME } } },
         security: [{ session: [] }],
       },

@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Intranet FiveM API",
+    "title": "Maleanteo RP - Intranet API",
     "version": "1.0.0",
     "description": "API interna. Todas las rutas requieren sesión salvo las marcadas como públicas."
   },

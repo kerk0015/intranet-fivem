@@ -1,4 +1,4 @@
-# Intranet FiveM
+# Maleanteo RP - Intranet
 
 Intranet corporativa de uso interno para administrar un servidor FiveM Roleplay (ESX + ox_inventory): jugadores, facciones, mafias, bienes, economía IC, Staff/RRHH, sanciones, tickets, bitácoras, herramientas corporativas y panel de Dirección, con integración en tiempo real mediante el recurso `intranet_bridge`.
 
@@ -13,7 +13,7 @@ packages/shared     Reglas de dominio puras (identificadores, permisos, jerarqu�
 packages/database   Pools SQL y migrador versionado
 packages/auth       Contraseñas, TOTP, cifrado, firma del bridge
 fivem/intranet_bridge  Recurso de FiveM
-migrations/         Tablas intranet_* (0001–0006)
+migrations/         Tablas intranet_* (0001–0007)
 tests/              Integración (MariaDB), E2E (Playwright), fixtures sintéticos
 docs/               Análisis de BD, arquitectura, seguridad, despliegue, OpenAPI, informe final
 deploy/             Nginx, systemd, PM2
@@ -30,7 +30,7 @@ pnpm --filter @intranet/api dev # :4000  (Swagger UI en /api/docs fuera de produ
 pnpm --filter @intranet/web dev # :3000
 ```
 
-Producción: ver **[docs/deployment.md](docs/deployment.md)**. Recurso de FiveM: **[fivem/intranet_bridge/README.md](fivem/intranet_bridge/README.md)**.
+Producción: ver **[docs/deployment.md](docs/deployment.md)**. Login con Discord: **[docs/discord-auth.md](docs/discord-auth.md)**. Recurso de FiveM: **[fivem/intranet_bridge/README.md](fivem/intranet_bridge/README.md)**.
 
 ## Calidad
 
@@ -48,5 +48,6 @@ pnpm build
 - [Arquitectura y decisiones](docs/architecture.md)
 - [Seguridad](docs/security.md)
 - [Despliegue](docs/deployment.md)
+- [Login con Discord (OAuth2)](docs/discord-auth.md)
 - [API (OpenAPI 3)](docs/openapi.json)
 - [Progreso](PROGRESS.md) · [Informe final](docs/final-report.md) · [Reglas del proyecto](CLAUDE.md)

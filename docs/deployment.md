@@ -30,7 +30,7 @@ Generar secretos: `openssl rand -base64 32` (DATA_ENCRYPTION_KEY), `openssl rand
 2. **Copia de seguridad** de `mdp` antes de migrar (`mariadb-dump mdp > backup.sql`).
 3. Migraciones (solo crean tablas `intranet_*`; no modifican tablas existentes):
    ```bash
-   pnpm migrate          # aplica 0001…0006 y siembra permisos y roles
+   pnpm migrate          # aplica 0001…0007 y siembra permisos y roles
    pnpm migrate:status
    ```
 4. Ejecutar las sentencias GRANT generadas para `intranet_app` (ver comentario en el script).

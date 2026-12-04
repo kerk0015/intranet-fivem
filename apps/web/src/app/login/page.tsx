@@ -79,9 +79,9 @@ export default function LoginPage() {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,color-mix(in_oklab,var(--primary)_18%,transparent),transparent_60%)]" aria-hidden />
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="relative w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-secondary text-sm font-bold text-white shadow-lg shadow-primary/30">IN</div>
+          <div className="flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-secondary text-sm font-bold text-white shadow-lg shadow-primary/30">MR</div>
           <div>
-            <h1 className="text-xl font-semibold tracking-tight">Intranet corporativa</h1>
+            <h1 className="text-xl font-semibold tracking-tight">Maleanteo RP - Intranet</h1>
             <p className="mt-1 text-sm text-muted-foreground">Acceso exclusivo para personal autorizado</p>
           </div>
         </div>

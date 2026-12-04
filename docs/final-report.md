@@ -18,6 +18,7 @@ Ver el detalle en [`PROGRESS.md`](../PROGRESS.md). En resumen: autenticación co
 | 0004_corporate | `intranet_notifications`, `intranet_notification_preferences`, `intranet_announcements`, `intranet_announcement_reads`, `intranet_tasks`, `intranet_task_comments`, `intranet_calendar_events`, `intranet_calendar_attendees`, `intranet_documents`, `intranet_document_versions`, `intranet_cases`, `intranet_case_entries` |
 | 0005_operations | `intranet_action_queue`, `intranet_server_samples`, `intranet_fivem_sessions`, `intranet_player_last_state`, `intranet_settings`, `intranet_job_settings`, `intranet_mafia_settings`, `intranet_item_catalog`, `intranet_ticket_meta`, `intranet_ticket_events`, `intranet_sanction_reviews` |
 | 0006_audit | `intranet_audit_logs` + triggers de inmutabilidad |
+| 0007_branding | (sin tablas) nombre del servidor «Maleanteo RP» en `intranet_settings` si seguía el valor por defecto |
 
 ## Recursos creados
 
