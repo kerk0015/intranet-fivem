@@ -3,6 +3,7 @@ import actionsRoutes from './actions.js';
 import assetsRoutes from './assets.js';
 import authRoutes from './auth.js';
 import bridgeRoutes from './bridge.js';
+import charactersRoutes from './characters.js';
 import corporateRoutes from './corporate.js';
 import dashboardRoutes from './dashboard.js';
 import factionsRoutes from './factions.js';
@@ -12,7 +13,10 @@ import playersRoutes from './players.js';
 import sanctionsRoutes from './sanctions.js';
 import staffRoutes from './staff.js';
 import systemRoutes from './system.js';
+import reportsRoutes from './reports.js';
+import statsRoutes from './stats.js';
 import ticketsRoutes from './tickets.js';
+import vipCodesRoutes from './vip-codes.js';
 
 export async function registerRoutes(app: FastifyInstance): Promise<void> {
   await app.register(systemRoutes, { prefix: '/api' });
@@ -27,6 +31,10 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
   await app.register(sanctionsRoutes, { prefix: '/api/sanctions' });
   await app.register(ticketsRoutes, { prefix: '/api/tickets' });
   await app.register(actionsRoutes, { prefix: '/api/actions' });
+  await app.register(charactersRoutes, { prefix: '/api/characters' });
+  await app.register(vipCodesRoutes, { prefix: '/api/vip-codes' });
+  await app.register(reportsRoutes, { prefix: '/api/reports' });
+  await app.register(statsRoutes, { prefix: '/api/stats' });
   await app.register(corporateRoutes, { prefix: '/api' });
   await app.register(governanceRoutes, { prefix: '/api' });
 }

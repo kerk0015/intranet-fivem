@@ -3,8 +3,9 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { getLivePlayers, getServerStatus } from '../lib/live.js';
 import { loadJobSettings, loadMafias } from '../lib/org.js';
 import { rangeQuery, resolveRange } from '../lib/range.js';
-import { UNIFIED_SANCTIONS_SQL } from '../lib/sanctions.js';
+import { unifiedSanctionsSql } from '../lib/sanctions.js';
 import { listStaff } from '../lib/staff-directory.js';
+import { hasFivemTable } from '../lib/schema.js';
 
 const num = (v: unknown) => Number(v ?? 0);
 
@@ -24,8 +25,8 @@ const dashboardRoutes: FastifyPluginAsyncZod = async (app) => {
       queryOne<{ c: number }>(ctx.db.fivem, 'SELECT COUNT(*) AS c FROM owned_vehicles'),
       queryOne<{ c: number }>(ctx.db.fivem, 'SELECT COUNT(DISTINCT house) AS c FROM player_houses'),
       queryOne<{ c: number }>(ctx.db.fivem, 'SELECT COUNT(*) AS c FROM owned_properties'),
-      queryOne<{ c: number }>(ctx.db.fivem, "SELECT COUNT(*) AS c FROM tickets WHERE status NOT IN ('closed','resolved')"),
-      query<{ type: string; c: number }>(ctx.db.fivem, `SELECT IF(type = 'ban', 'ban', 'other') AS type, COUNT(*) AS c FROM (${UNIFIED_SANCTIONS_SQL}) u WHERE u.status = 'active' GROUP BY IF(type = 'ban', 'ban', 'other')`),
+      (await hasFivemTable(ctx, 'tickets')) ? queryOne<{ c: number }>(ctx.db.fivem, "SELECT COUNT(*) AS c FROM tickets WHERE status NOT IN ('closed','resolved')") : Promise.resolve(null),
+      query<{ type: string; c: number }>(ctx.db.fivem, `SELECT IF(type = 'ban', 'ban', 'other') AS type, COUNT(*) AS c FROM (${await unifiedSanctionsSql(ctx)}) u WHERE u.status = 'active' GROUP BY IF(type = 'ban', 'ban', 'other')`),
       queryOne<{ c: number; total: number }>(ctx.db.intranet, 'SELECT COUNT(DISTINCT identifier) AS c, COUNT(*) AS total FROM intranet_fivem_sessions WHERE connected_at > DATE_SUB(UTC_TIMESTAMP(3), INTERVAL 1 DAY)'),
       queryOne<{ c: number; tracked: number }>(ctx.db.intranet, `SELECT SUM(first_seen > DATE_SUB(UTC_TIMESTAMP(3), INTERVAL 7 DAY)) AS c, COUNT(*) AS tracked
          FROM (SELECT identifier, MIN(connected_at) AS first_seen FROM intranet_fivem_sessions GROUP BY identifier) t`),
@@ -50,7 +51,7 @@ const dashboardRoutes: FastifyPluginAsyncZod = async (app) => {
         online: live ? live.filter((p) => staffLicenses.has(p.identifier)).length : null,
         onDuty: num(onDuty?.c),
       },
-      tickets: { pending: num(tickets?.c) },
+      tickets: { pending: tickets ? num(tickets.c) : null, reason: tickets ? null : 'La tabla «tickets» no existe en la base de datos de FiveM.' },
       sanctions: { active: num(sanctionCounts.find((s) => s.type === 'other')?.c), activeBans: num(sanctionCounts.find((s) => s.type === 'ban')?.c) },
       organizations: {
         factions: organizations.filter((o) => o.category !== 'criminal' && o.category !== 'business').length,
@@ -74,7 +75,7 @@ const dashboardRoutes: FastifyPluginAsyncZod = async (app) => {
       query(ctx.db.intranet, `SELECT DATE_FORMAT(first_seen, '%Y-%m-%d') AS day, COUNT(*) AS count FROM
          (SELECT identifier, MIN(connected_at) AS first_seen FROM intranet_fivem_sessions GROUP BY identifier) t
          WHERE first_seen BETWEEN ? AND ? GROUP BY day ORDER BY day`, [from, to]),
-      query(ctx.db.fivem, `SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day, type, COUNT(*) AS count FROM (${UNIFIED_SANCTIONS_SQL}) u
+      query(ctx.db.fivem, `SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day, type, COUNT(*) AS count FROM (${await unifiedSanctionsSql(ctx)}) u
          WHERE created_at BETWEEN ? AND ? GROUP BY day, type ORDER BY day`, [from, to]),
       query(ctx.db.intranet, `SELECT u.display_name AS name, ROUND(SUM(TIMESTAMPDIFF(SECOND, GREATEST(d.started_at, ?), LEAST(COALESCE(d.ended_at, UTC_TIMESTAMP(3)), ?))) / 3600, 1) AS hours
          FROM intranet_duty_sessions d JOIN intranet_users u ON u.id = d.user_id

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { use, useState } from 'react';
 import { ConfirmReason } from '@/components/confirm';
 import { EmptyState, KeyValue, PageHeader, QueryState, Section } from '@/components/common';
+import { MafiaAdmin } from '@/components/mafia-admin';
 import { InventoryGrid, OnlineDot, type InvItem } from '@/components/player-bits';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -70,6 +71,7 @@ export default function MafiaDetailPage({ params }: { params: Promise<{ source: 
               )}
             </Section>
           </div>
+          {m.source === 'mrv_mafias' && <MafiaAdmin id={id} members={m.members} vehicleList={m.vehicleList} level={m.level} />}
           {can('mafias.view_inventory') && (
             <div className="mt-4">
               <QueryState query={inv}>

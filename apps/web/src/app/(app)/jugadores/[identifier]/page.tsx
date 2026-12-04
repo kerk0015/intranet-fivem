@@ -1,5 +1,6 @@
 'use client';
-import { Activity, Backpack, Car, Clock, Coins, Fingerprint, History, Info, TriangleAlert } from 'lucide-react';
+import { Activity, Backpack, Car, Clock, Coins, Fingerprint, Gavel, History, Info, TriangleAlert } from 'lucide-react';
+import { CharacterAdmin } from '@/components/character-admin';
 import Link from 'next/link';
 import { use } from 'react';
 import { EmptyState, KeyValue, Mono, PageHeader, QueryState, Section, SourceBadge } from '@/components/common';
@@ -248,6 +249,7 @@ export default function PlayerPage({ params }: { params: Promise<{ identifier: s
               <TabsTrigger value="bienes"><Car /> Bienes</TabsTrigger>
               {can('connections.view') && <TabsTrigger value="conexiones"><Clock /> Conexiones</TabsTrigger>}
               {can('players.view_identifiers') && <TabsTrigger value="identificadores"><Fingerprint /> Identificadores</TabsTrigger>}
+              <TabsTrigger value="admin"><Gavel /> Administración</TabsTrigger>
             </TabsList>
             <TabsContent value="general">
               <div className="grid gap-4 lg:grid-cols-3">
@@ -277,6 +279,7 @@ export default function PlayerPage({ params }: { params: Promise<{ identifier: s
             <TabsContent value="bienes"><AssetsTab id={identifier} /></TabsContent>
             <TabsContent value="conexiones"><ConnectionsTab id={identifier} /></TabsContent>
             <TabsContent value="identificadores"><IdentifiersTab id={identifier} /></TabsContent>
+            <TabsContent value="admin"><CharacterAdmin identifier={identifier} /></TabsContent>
           </Tabs>
         </>
       )}

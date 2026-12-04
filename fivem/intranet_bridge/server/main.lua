@@ -19,6 +19,11 @@ local function pushEvent(ev)
   if #eventQueue >= 50 then FlushEvents() end
 end
 
+--- Encola un evento para la intranet (lo usan server/reports.lua y otros módulos del recurso).
+function PushBridgeEvent(ev) pushEvent(ev) end
+--- Identificador de este arranque del servidor (los ids en memoria de otros recursos se reinician al reiniciar).
+BridgeBootId = tostring(startedAt)
+
 function FlushEvents()
   if #eventQueue == 0 then return end
   local batch = eventQueue
@@ -38,7 +43,7 @@ end
 
 local function sendHeartbeat()
   local resources = {}
-  for _, r in ipairs({ 'es_extended', 'ox_inventory', 'oxmysql', 'esx_ambulancejob', 'mrv_mafias' }) do
+  for _, r in ipairs({ 'es_extended', 'ox_inventory', 'oxmysql', 'esx_ambulancejob', Config.MafiaResource, Config.ReportsResource, 'bm_lib', 'bm_bans' }) do
     resources[r] = GetResourceState(r)
   end
   BridgeRequest('/heartbeat', {

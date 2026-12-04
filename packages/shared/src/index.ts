@@ -13,3 +13,4 @@ export * from './schemas';
 export * from './realtime';
 export * from './time';
 export * from './gta';
+export * from './vip';

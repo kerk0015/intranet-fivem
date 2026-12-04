@@ -1,5 +1,6 @@
 import { query, queryList } from '@intranet/database';
 import type { AppContext } from './context.js';
+import { hasFivemTable } from './schema.js';
 
 export interface DutyInterval { source: 'intranet' | 'bridge' | 'manual' | 'staff_bitacora' | 'discord_bitacora'; start: Date; end: Date | null; id: string }
 
@@ -24,12 +25,12 @@ export async function loadDutyIntervals(ctx: AppContext, userId: number, from: D
     'SELECT id, source, started_at, ended_at FROM intranet_duty_sessions WHERE user_id = ? AND started_at < ? AND COALESCE(ended_at, UTC_TIMESTAMP(3)) > ?', [userId, to, from]);
   own.forEach((r) => out.push({ source: r.source, start: new Date(r.started_at), end: r.ended_at ? new Date(r.ended_at) : null, id: `intranet:${r.id}` }));
   const ext = await externalIds(ctx, userId);
-  if (ext.values.length) {
+  if (ext.values.length && (await hasFivemTable(ctx, 'staff_bitacora'))) {
     const sb = await queryList<{ id: number; start_time: Date; end_time: Date | null }>(ctx.db.fivem,
       'SELECT id, start_time, end_time FROM staff_bitacora WHERE staff_id IN (?) AND start_time < ? AND COALESCE(end_time, UTC_TIMESTAMP()) > ?', [ext.values, to, from]);
     sb.forEach((r) => out.push({ source: 'staff_bitacora', start: new Date(r.start_time), end: r.end_time ? new Date(r.end_time) : null, id: `staff_bitacora:${r.id}` }));
   }
-  if (ext.discord) {
+  if (ext.discord && (await hasFivemTable(ctx, 'discord_bitacora_sessions'))) {
     const db = await query<{ id: number; start_time: Date; end_time: Date | null }>(ctx.db.fivem,
       'SELECT id, start_time, end_time FROM discord_bitacora_sessions WHERE discord_id = ? AND start_time < ? AND COALESCE(end_time, UTC_TIMESTAMP()) > ?', [ext.discord, to, from]);
     db.forEach((r) => out.push({ source: 'discord_bitacora', start: new Date(r.start_time), end: r.end_time ? new Date(r.end_time) : null, id: `discord:${r.id}` }));

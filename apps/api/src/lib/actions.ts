@@ -20,27 +20,29 @@ export async function adminPermissionAllowed(ctx: AppContext, grade: number, per
  *  - Permiso de la intranet (fivem.actions) + `admin_permissions` del grado del Staff.
  *  - Idempotencia: la misma acción sobre el mismo objetivo no se encola dos veces en 2 minutos.
  */
-export async function enqueueAction(ctx: AppContext, p: Principal, type: BridgeActionType, rawPayload: unknown, reason: string, targetIdentifier: string | null) {
+export async function enqueueAction(ctx: AppContext, p: Principal, type: BridgeActionType, rawPayload: unknown, reason: string, targetIdentifier: string | null,
+  opts: { dedicated?: boolean; id?: string } = {}) {
   const def = BRIDGE_ACTIONS[type];
+  if ('dedicated' in def && def.dedicated && !opts.dedicated) throw badRequest('Esta acción se solicita desde su apartado específico.', 'DEDICATED_ACTION');
   const payload = bridgeActionPayloadSchemas[type].safeParse(rawPayload);
   if (!payload.success) throw badRequest('Datos de la acción inválidos.', 'INVALID_ACTION_PAYLOAD', payload.error.issues);
-  if (!p.permissions.includes('fivem.actions')) throw forbidden();
+  if (!p.permissions.includes('fivem.actions') || !p.permissions.includes(def.permission)) throw forbidden();
   if (canonicalGrade(p.grade) < def.minGrade) throw forbidden(`Se requiere grado ${def.minGrade} o superior.`);
   if (def.adminPermission && !(await adminPermissionAllowed(ctx, p.grade, def.adminPermission))) {
     throw forbidden(`Tu grado no tiene el permiso "${def.adminPermission}" en admin_permissions.`, 'ADMIN_PERMISSION_DENIED');
   }
   const status = await getServerStatus(ctx);
-  if (!status.bridgeConnected && type !== 'ban' && type !== 'unban') {
+  if (!status.bridgeConnected) {
     throw new AppError(503, 'BRIDGE_OFFLINE', 'FiveM no está conectado: la acción no puede ejecutarse ahora.');
   }
   const window = Math.floor(Date.now() / 120_000);
   const idem = sha256Hex(`${type}|${targetIdentifier ?? ''}|${JSON.stringify(payload.data)}|${window}`);
   const existing = await queryOne<{ id: string; status: string }>(ctx.db.intranet, 'SELECT id, status FROM intranet_action_queue WHERE idempotency_key = ?', [idem]);
   if (existing) throw conflict(`Esta acción ya fue solicitada (estado: ${existing.status}).`, 'DUPLICATE_ACTION');
-  const id = randomUUID();
+  const id = opts.id ?? randomUUID();
   await execute(ctx.db.intranet,
     `INSERT INTO intranet_action_queue (id, type, payload, target_identifier, idempotency_key, reason, requested_by, expires_at)
      VALUES (?,?,?,?,?,?,?, DATE_ADD(UTC_TIMESTAMP(3), INTERVAL ? MINUTE))`,
-    [id, type, JSON.stringify(payload.data), targetIdentifier, idem, reason, p.userId, type === 'ban' || type === 'unban' ? 60 : 5]);
+    [id, type, JSON.stringify(payload.data), targetIdentifier, idem, reason, p.userId, 5]);
   return { id, status: 'pending' as const };
 }

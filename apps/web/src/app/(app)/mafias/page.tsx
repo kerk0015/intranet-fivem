@@ -1,17 +1,20 @@
 'use client';
 import type { ColumnDef } from '@tanstack/react-table';
-import { TriangleAlert } from 'lucide-react';
+import { Plus, TriangleAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { PageHeader, QueryState, Section, SourceBadge } from '@/components/common';
 import { DataTable } from '@/components/data-table';
 import { Badge } from '@/components/ui/badge';
 import { fmtDay } from '@/lib/format';
-import { useApi } from '@/lib/hooks';
+import { useApi, useCan } from '@/lib/hooks';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 interface MafiaRow { source: string; id: number; name: string; displayName: string; level: number | null; expirationDate: string | null; expired: boolean; members: number; bosses: { identifier: string | null; name: string | null }[]; inconsistencies: number; online: number | null; discordRole: string | null; strike: string | null }
 interface Resp { systems: { source: string; exists: boolean; rows: number }[]; liveAvailable: boolean; items: MafiaRow[] }
 
 export default function MafiasPage() {
+  const can = useCan();
   const router = useRouter();
   const q = useApi<Resp>(['mafias'], '/mafias');
   const columns: ColumnDef<MafiaRow, unknown>[] = [
@@ -26,7 +29,7 @@ export default function MafiasPage() {
   ];
   return (
     <>
-      <PageHeader title="Mafias" description="Organizaciones ilegales leídas desde los sistemas existentes, cada uno con su adaptador independiente." actions={q.data && <SourceBadge live={q.data.liveAvailable} />} />
+      <PageHeader title="Mafias" description="Organizaciones ilegales leídas desde los sistemas existentes, cada uno con su adaptador independiente." actions={<div className="flex items-center gap-2">{q.data && <SourceBadge live={q.data.liveAvailable} />}{can('mafias.create') && <Button size="sm" asChild><Link href="/mafias/nueva"><Plus /> Crear nueva mafia</Link></Button>}</div>} />
       <QueryState query={q}>
         {(d) => (
           <div className="grid gap-4">

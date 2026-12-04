@@ -8,7 +8,7 @@ import { DataTable, useServerTable } from '@/components/data-table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, SheetContent } from '@/components/ui/dialog';
-import { NativeSelect } from '@/components/ui/input';
+import { Input, NativeSelect } from '@/components/ui/input';
 import { api, ApiError, qs } from '@/lib/api';
 import { fmtDate } from '@/lib/format';
 import { useApi } from '@/lib/hooks';
@@ -25,10 +25,16 @@ export default function AuditPage() {
   const table = useServerTable();
   const [source, setSource] = useState('intranet');
   const [status, setStatus] = useState('');
+  const [mod, setMod] = useState('');
+  const [entity, setEntity] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const isoDay = (d: string, end = false) => (d ? new Date(`${d}T${end ? '23:59:59' : '00:00:00'}`).toISOString() : '');
   const [open, setOpen] = useState<Row | null>(null);
   const [verifying, setVerifying] = useState(false);
   const { state } = table;
-  const q = useApi<{ items: Row[]; total: number }>(['audit', source, state, status], `/audit${qs({ source, page: state.page, pageSize: state.pageSize, q: state.q, status: source === 'intranet' ? status : '' })}`);
+  const intra = source === 'intranet';
+  const q = useApi<{ items: Row[]; total: number; modules?: string[] }>(['audit', source, state, status, mod, entity, from, to], `/audit${qs({ source, page: state.page, pageSize: state.pageSize, q: state.q, status: intra ? status : '', module: intra ? mod : '', entity: intra && entity.trim() ? entity.trim() : '', from: intra ? isoDay(from) : '', to: intra ? isoDay(to, true) : '' })}`);
   const verify = async () => {
     setVerifying(true);
     try {
@@ -62,6 +68,9 @@ export default function AuditPage() {
         toolbar={<>
           <NativeSelect aria-label="Fuente" className="w-56" value={source} onChange={(e) => { setSource(e.target.value); table.setState((s) => ({ ...s, page: 1 })); }}>{Object.entries(SOURCES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect>
           {source === 'intranet' && <NativeSelect aria-label="Estado" className="w-36" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Todos</option><option value="success">Éxito</option><option value="failure">Fallo</option><option value="denied">Denegado</option></NativeSelect>}
+          {source === 'intranet' && <NativeSelect aria-label="Categoría" className="w-40" value={mod} onChange={(e) => setMod(e.target.value)}><option value="">Todas las categorías</option>{q.data?.modules?.map((m) => <option key={m} value={m}>{m}</option>)}</NativeSelect>}
+          {source === 'intranet' && <Input aria-label="Personaje o entidad" placeholder="Identificador / entidad exacta" className="h-9 w-56 font-mono text-xs" value={entity} onChange={(e) => setEntity(e.target.value)} />}
+          {source === 'intranet' && <><Input type="date" aria-label="Desde" className="h-9 w-36" value={from} onChange={(e) => setFrom(e.target.value)} /><Input type="date" aria-label="Hasta" className="h-9 w-36" value={to} onChange={(e) => setTo(e.target.value)} /></>}
         </>} />
       {open && (
         <Dialog open onOpenChange={(o) => { if (!o) setOpen(null); }}>

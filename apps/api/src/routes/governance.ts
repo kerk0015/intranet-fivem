@@ -17,6 +17,7 @@ import { invalidateSettings } from '../lib/settings.js';
 import { assertApprover, executeStaffAction, type StaffActionInput } from '../lib/staff-actions.js';
 import { listStaff } from '../lib/staff-directory.js';
 import { loadMafias } from '../lib/org.js';
+import { hasFivemTable } from '../lib/schema.js';
 
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 
@@ -78,8 +79,8 @@ const governanceRoutes: FastifyPluginAsyncZod = async (app) => {
     const { from, to } = resolveRange(req.query);
     const staff = (await listStaff(ctx)).filter((s) => s.status === 'active' && s.grade > 0);
     const discordIds = staff.map((s) => s.discordId).filter((x): x is string => Boolean(x));
-    const tickets = discordIds.length ? await queryList<{ id: string; closed: number }>(ctx.db.fivem, 'SELECT closed_by AS id, COUNT(*) AS closed FROM tickets WHERE closed_by IN (?) AND closed_at BETWEEN ? AND ? GROUP BY closed_by', [discordIds, from, to]) : [];
-    const points = discordIds.length ? await queryList<{ staff_id: string; points: number }>(ctx.db.fivem, 'SELECT staff_id, points FROM staff_points WHERE staff_id IN (?)', [discordIds]) : [];
+    const tickets = discordIds.length && (await hasFivemTable(ctx, 'tickets')) ? await queryList<{ id: string; closed: number }>(ctx.db.fivem, 'SELECT closed_by AS id, COUNT(*) AS closed FROM tickets WHERE closed_by IN (?) AND closed_at BETWEEN ? AND ? GROUP BY closed_by', [discordIds, from, to]) : [];
+    const points = discordIds.length && (await hasFivemTable(ctx, 'staff_points')) ? await queryList<{ staff_id: string; points: number }>(ctx.db.fivem, 'SELECT staff_id, points FROM staff_points WHERE staff_id IN (?)', [discordIds]) : [];
     const evals = await query<{ user_id: number; avg: number; n: number }>(ctx.db.intranet, 'SELECT user_id, AVG((score_attitude + score_knowledge + score_activity + score_communication) / 4) AS avg, COUNT(*) AS n FROM intranet_staff_evaluations GROUP BY user_id');
     const actions = await query<{ actor_user_id: number; n: number }>(ctx.db.intranet, "SELECT actor_user_id, COUNT(*) AS n FROM intranet_audit_logs WHERE created_at BETWEEN ? AND ? AND module IN ('sanctions','fivem','tickets') GROUP BY actor_user_id", [from, to]);
     const result = await Promise.all(staff.map(async (s) => {
@@ -99,9 +100,11 @@ const governanceRoutes: FastifyPluginAsyncZod = async (app) => {
   // ── Auditoría centralizada ────────────────────────────────────────────────────────
   app.get('/audit', {
     config: { permission: 'audit.view' },
-    schema: { tags: ['audit'], querystring: paginationQuery.extend({ source: z.enum(['intranet', 'admin_action_logs', 'bm_ban_logs', 'fivem_events', 'audit_logs']).default('intranet'), module: z.string().max(40).optional(), status: z.enum(['success', 'failure', 'denied']).optional() }) },
+    schema: { tags: ['audit'], querystring: paginationQuery.extend({ source: z.enum(['intranet', 'admin_action_logs', 'bm_ban_logs', 'fivem_events', 'audit_logs']).default('intranet'), module: z.string().max(40).optional(), status: z.enum(['success', 'failure', 'denied']).optional(),
+      actor: z.coerce.number().int().positive().optional(), entity: z.string().trim().max(120).optional(), action: z.string().trim().max(80).optional(),
+      from: z.string().datetime({ offset: true }).optional(), to: z.string().datetime({ offset: true }).optional() }) },
   }, async (req) => {
-    const { page, pageSize, q, source, module, status } = req.query;
+    const { page, pageSize, q, source, module, status, actor, entity, action, from, to } = req.query;
     await auditSensitiveRead(req, 'audit', 'audit_source', source);
     const like = q ? `%${likeEscape(q)}%` : null;
     const off = (page - 1) * pageSize;
@@ -110,11 +113,17 @@ const governanceRoutes: FastifyPluginAsyncZod = async (app) => {
       if (like) { where.push('(actor_label LIKE ? OR action LIKE ? OR entity_id LIKE ? OR reason LIKE ? OR correlation_id = ?)'); params.push(like, like, like, like, q); }
       if (module) { where.push('module = ?'); params.push(module); }
       if (status) { where.push('status = ?'); params.push(status); }
+      if (actor) { where.push('actor_user_id = ?'); params.push(actor); }
+      if (entity) { where.push('entity_id = ?'); params.push(entity); }
+      if (action) { where.push('action LIKE ?'); params.push(`${likeEscape(action)}%`); }
+      if (from) { where.push('created_at >= ?'); params.push(new Date(from)); }
+      if (to) { where.push('created_at <= ?'); params.push(new Date(to)); }
       const w = where.length ? `WHERE ${where.join(' AND ')}` : '';
       const total = Number((await queryList<{ c: number }>(ctx.db.intranet, `SELECT COUNT(*) AS c FROM intranet_audit_logs ${w}`, params))[0]?.c ?? 0);
       const items = await queryList(ctx.db.intranet, `SELECT id, uuid, actor_user_id, actor_label, action, module, entity_type, entity_id, reason, status, before_data, after_data, correlation_id, ip_masked, created_at
         FROM intranet_audit_logs ${w} ORDER BY id DESC LIMIT ? OFFSET ?`, [...params, pageSize, off]);
-      return { source, items, total, page, pageSize };
+      const modules = await queryList<{ module: string }>(ctx.db.intranet, 'SELECT DISTINCT module FROM intranet_audit_logs ORDER BY module');
+      return { source, items, total, page, pageSize, modules: modules.map((m) => m.module) };
     }
     // Fuentes existentes de FiveM: solo lectura, conservando el origen.
     const defs = {
@@ -210,8 +219,8 @@ const governanceRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get('/identities', { config: { permission: 'identities.view' }, schema: { tags: ['identities'] } }, async () => {
     const links = await query(ctx.db.intranet, `SELECT l.id, l.user_id, u.display_name, l.type, l.value, l.verified_method, l.verified_at, c.display_name AS created_by
       FROM intranet_identity_links l JOIN intranet_users u ON u.id = l.user_id LEFT JOIN intranet_users c ON c.id = l.created_by ORDER BY u.display_name, l.type`);
-    const botCodes = await query(ctx.db.fivem, 'SELECT discord_id, fivem_id, steam_id, used_at, created_at FROM link_codes WHERE used_at IS NOT NULL ORDER BY used_at DESC LIMIT 100');
-    const legacyStaff = await query(ctx.db.fivem, 'SELECT steam, nickname, rangeStaff, idFiveM FROM staffweb');
+    const botCodes = (await hasFivemTable(ctx, 'link_codes')) ? await query(ctx.db.fivem, 'SELECT discord_id, fivem_id, steam_id, used_at, created_at FROM link_codes WHERE used_at IS NOT NULL ORDER BY used_at DESC LIMIT 100') : [];
+    const legacyStaff = (await hasFivemTable(ctx, 'staffweb')) ? await query(ctx.db.fivem, 'SELECT steam, nickname, rangeStaff, idFiveM FROM staffweb') : [];
     return {
       links, discordBotLinks: botCodes,
       legacyStaffweb: legacyStaff.map((s) => ({ ...s, steamNormalized: normalizeIdentifier(s['steam'], 'steam64')?.value ?? null, licenseNormalized: normalizeIdentifier(s['idFiveM'], 'license')?.value ?? null })),
@@ -388,7 +397,7 @@ const governanceRoutes: FastifyPluginAsyncZod = async (app) => {
       query(ctx.db.intranet, 'SELECT module, COUNT(*) AS count FROM intranet_audit_logs WHERE created_at BETWEEN ? AND ? GROUP BY module ORDER BY count DESC', [from, to]),
       query(ctx.db.intranet, 'SELECT action, COUNT(*) AS count FROM intranet_staff_history WHERE created_at BETWEEN ? AND ? GROUP BY action', [from, to]),
       queryOne(ctx.db.intranet, "SELECT COUNT(*) AS requested FROM intranet_action_queue WHERE type IN ('ban','warn','kick') AND created_at BETWEEN ? AND ?", [from, to]),
-      queryOne(ctx.db.fivem, "SELECT COUNT(*) AS opened, SUM(status = 'closed') AS closed FROM tickets WHERE created_at BETWEEN ? AND ?", [from, to]),
+      (await hasFivemTable(ctx, 'tickets')) ? queryOne(ctx.db.fivem, "SELECT COUNT(*) AS opened, SUM(status = 'closed') AS closed FROM tickets WHERE created_at BETWEEN ? AND ?", [from, to]) : Promise.resolve(null),
       queryOne(ctx.db.fivem, "SELECT SUM(CAST(JSON_VALUE(accounts, '$.money') AS DECIMAL(20,0))) AS cash, SUM(CAST(JSON_VALUE(accounts, '$.bank') AS DECIMAL(20,0))) AS bank, SUM(CAST(JSON_VALUE(accounts, '$.black_money') AS DECIMAL(20,0))) AS black_money FROM users"),
       loadMafias(ctx),
       queryOne(ctx.db.intranet, "SELECT COUNT(*) AS c FROM intranet_approvals WHERE status = 'pending'"),

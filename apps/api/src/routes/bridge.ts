@@ -1,11 +1,14 @@
 import { sha256Hex, verifyBridgeSignature } from '@intranet/auth';
 import { execute, queryList, queryOne, transaction } from '@intranet/database';
-import { asJson, normalizeIdentifierList, type NormalizedIdentifier } from '@intranet/shared';
+import { asJson, normalizeIdentifierList, type BridgeActionType, type NormalizedIdentifier } from '@intranet/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { writeAudit } from '../lib/audit.js';
 import { AppError, unauthorized } from '../lib/errors.js';
 import { ipInfo } from '../lib/ip.js';
+import { onActionResult } from '../lib/operations.js';
+import { ingestReportCreated, ingestReportIngame } from '../lib/reports.js';
+import { redeemVipCode, settleVipRedemption } from '../lib/vip-redeem.js';
 import { LIVE_PLAYERS_KEY, LIVE_SERVER_KEY, getServerStatus, type LivePlayer, type LiveServer } from '../lib/live.js';
 
 declare module 'fastify' {
@@ -37,6 +40,12 @@ const eventSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('staff_duty'), eventId: z.string().min(8).max(64), identifiers: identifiersSchema, onDuty: z.boolean() }),
   z.object({ type: z.literal('admin_event'), eventId: z.string().min(8).max(64), action: z.string().max(60), staffIdentifiers: identifiersSchema, staffName: z.string().max(100).optional(), target: z.string().max(120).optional(), detail: z.string().max(500).optional() }),
+  z.object({
+    type: z.literal('report_created'), eventId: z.string().min(8).max(64), externalKey: z.string().regex(/^[0-9]{1,20}:[0-9]{1,10}$/), externalId: z.number().int().nonnegative().nullable().optional(),
+    serverId: z.number().int().positive().max(65535), name: z.string().max(100), characterName: z.string().max(100).nullable().optional(), characterIdentifier: z.string().max(64).nullable().optional(),
+    identifiers: identifiersSchema, category: z.string().max(60).nullable().optional(), message: z.string().max(2000),
+  }),
+  z.object({ type: z.enum(['report_attended', 'report_deleted']), eventId: z.string().min(8).max(64), externalKey: z.string().regex(/^[0-9]{1,20}:[0-9]{1,10}$/), staffName: z.string().max(100).nullable().optional(), staffIdentifiers: identifiersSchema }),
   z.object({ type: z.literal('link_code'), eventId: z.string().min(8).max(64), code: z.string().regex(/^[A-Z0-9]{6,10}$/), serverId: z.number().int(), identifiers: identifiersSchema }),
 ]);
 
@@ -192,6 +201,15 @@ const bridgeRoutes: FastifyPluginAsyncZod = async (app) => {
         });
         return;
       }
+      case 'report_created':
+        await ingestReportCreated(ctx, ev);
+        return;
+      case 'report_attended':
+      case 'report_deleted': {
+        const staffUserId = await findUserByIdentifiers(normalizeIdentifierList(ev.staffIdentifiers));
+        await ingestReportIngame(ctx, ev.type === 'report_attended' ? 'attended' : 'deleted', ev.externalKey, ev.staffName ?? null, staffUserId);
+        return;
+      }
       case 'link_code': {
         const raw = await ctx.kv.get(`link:code:${ev.code}`);
         if (!raw) return;
@@ -237,17 +255,40 @@ const bridgeRoutes: FastifyPluginAsyncZod = async (app) => {
     ...cfg,
     schema: { tags: ['bridge'], params: z.object({ id: z.string().uuid() }), body: z.object({ status: z.enum(['completed', 'failed']), result: z.record(z.string(), z.unknown()).optional(), error: z.string().max(500).optional() }) },
   }, async (req) => {
-    const a = await queryOne<{ id: string; requested_by: number; type: string; target_identifier: string | null; status: string }>(ctx.db.intranet,
-      'SELECT id, requested_by, type, target_identifier, status FROM intranet_action_queue WHERE id = ?', [req.params.id]);
+    const a = await queryOne<{ id: string; requested_by: number; requested_name: string | null; type: BridgeActionType; target_identifier: string | null; status: string; payload: unknown }>(ctx.db.intranet,
+      `SELECT q.id, q.requested_by, u.display_name AS requested_name, q.type, q.target_identifier, q.status, q.payload
+         FROM intranet_action_queue q LEFT JOIN intranet_users u ON u.id = q.requested_by WHERE q.id = ?`, [req.params.id]);
     if (!a) throw new AppError(404, 'NOT_FOUND', 'Acción desconocida');
     if (a.status !== 'executing') return { ok: true, ignored: true };
-    await execute(ctx.db.intranet, 'UPDATE intranet_action_queue SET status = ?, result = ?, error = ?, finished_at = UTC_TIMESTAMP(3) WHERE id = ?',
+    // Transición atómica: solo un resultado por acción (reintentos del bridge no duplican efectos).
+    const upd = await execute(ctx.db.intranet, "UPDATE intranet_action_queue SET status = ?, result = ?, error = ?, finished_at = UTC_TIMESTAMP(3) WHERE id = ? AND status = 'executing'",
       [req.body.status, req.body.result ? JSON.stringify(req.body.result) : null, req.body.error ?? null, a.id]);
+    if (!upd.affectedRows) return { ok: true, ignored: true };
     await writeAudit(ctx, { actorUserId: Number(a.requested_by), action: `fivem.action.${a.type}`, module: 'fivem', entityType: 'player', entityId: a.target_identifier,
-      status: req.body.status === 'completed' ? 'success' : 'failure', after: { actionId: a.id, error: req.body.error ?? null } });
+      status: req.body.status === 'completed' ? 'success' : 'failure', after: { actionId: a.id, result: req.body.result ?? null, error: req.body.error ?? null } });
+    await onActionResult(ctx, {
+      id: a.id, type: a.type, status: req.body.status, payload: asJson<Record<string, unknown>>(a.payload) ?? {}, result: req.body.result ?? null,
+      error: req.body.error ?? null, requestedBy: Number(a.requested_by), requestedByName: a.requested_name, targetIdentifier: a.target_identifier,
+    });
     ctx.realtime.toUser(Number(a.requested_by), 'action:update', { id: a.id, status: req.body.status, error: req.body.error ?? null });
     return { ok: true };
   });
+
+  // ── Canje IC de códigos VIP ────────────────────────────────────────────────────────
+  app.post('/vip/redeem', {
+    ...cfg,
+    schema: { tags: ['bridge'], body: z.object({
+      code: z.string().trim().max(40), identifier: z.string().max(64), characterName: z.string().max(100).nullable().optional(),
+      serverId: z.number().int().positive().max(65535), identifiers: identifiersSchema,
+    }) },
+  }, async (req) => redeemVipCode(ctx, req.body));
+
+  app.post('/vip/redemptions/:id/result', {
+    ...cfg,
+    schema: { tags: ['bridge'], params: z.object({ id: z.string().uuid() }), body: z.object({
+      status: z.enum(['completed', 'failed', 'uncertain']), result: z.record(z.string(), z.unknown()).nullable().optional(), error: z.string().max(500).nullable().optional(),
+    }) },
+  }, async (req) => settleVipRedemption(ctx, req.params.id, req.body.status, req.body.result ?? null, req.body.error ?? null));
 
   app.post('/items', {
     ...cfg,

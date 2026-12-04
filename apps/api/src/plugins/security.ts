@@ -80,7 +80,16 @@ export default fp(async function security(app: FastifyInstance) {
     if (err instanceof AppError) {
       return reply.status(err.statusCode).send({ error: err.code, message: err.message, details: err.details, correlationId: req.correlationId });
     }
-    const e = err as { statusCode?: number; code?: string; message?: string };
+    const e = err as { statusCode?: number; code?: string; message?: string; errno?: number; sqlMessage?: string };
+    // Tabla de FiveM ausente (p. ej. el recurso que la creaba fue retirado): fuente no disponible, no error interno.
+    if (e.code === 'ER_NO_SUCH_TABLE' || e.errno === 1146) {
+      const table = /Table '[^.]+\.([^']+)'/.exec(e.sqlMessage ?? e.message ?? '')?.[1] ?? 'desconocida';
+      req.log.warn({ table, correlationId: req.correlationId }, 'Tabla de origen inexistente');
+      return reply.status(503).send({
+        error: 'SOURCE_UNAVAILABLE', message: `La tabla de origen «${table}» no existe en la base de datos de FiveM: este apartado no tiene fuente de datos.`,
+        details: { table }, correlationId: req.correlationId,
+      });
+    }
     if (e.statusCode === 429) {
       return reply.status(429).send({ error: 'RATE_LIMITED', message: 'Demasiadas solicitudes. Intenta nuevamente en unos instantes.', correlationId: req.correlationId });
     }

@@ -10,6 +10,7 @@ import { auditSensitiveRead } from '../lib/http.js';
 import { getLivePlayer, getLivePlayers } from '../lib/live.js';
 import { loadJobCatalog, loadMafias, mafiaIndex } from '../lib/org.js';
 import { loadItemCatalog } from '../lib/items.js';
+import { hasFivemTable } from '../lib/schema.js';
 
 const identifierParam = z.object({ identifier: z.string().regex(/^[0-9a-f]{40}$/i, 'identifier inválido') });
 
@@ -243,7 +244,8 @@ const playersRoutes: FastifyPluginAsyncZod = async (app) => {
     const { listSanctionsForPlayer } = await import('../lib/sanctions.js');
     const sanctions = await listSanctionsForPlayer(ctx, { license: id, steam64: normalizeIdentifier(u.steam, 'steam64')?.value ?? null, discord: normalizeIdentifier(u.discord_id, 'discord')?.value ?? null });
     const discord = normalizeIdentifier(u.discord_id, 'discord')?.value;
-    const tickets = discord ? await query(ctx.db.fivem, 'SELECT ticket_id, category, status, claimed_by, created_at, closed_at FROM tickets WHERE user_id = ? ORDER BY created_at DESC LIMIT 50', [discord]) : [];
+    const ticketsTable = await hasFivemTable(ctx, 'tickets');
+    const tickets = discord && ticketsTable ? await query(ctx.db.fivem, 'SELECT ticket_id, category, status, claimed_by, created_at, closed_at FROM tickets WHERE user_id = ? ORDER BY created_at DESC LIMIT 50', [discord]) : [];
     const cases = await query(ctx.db.intranet, 'SELECT id, title, status, created_at FROM intranet_cases WHERE subject_identifier = ? ORDER BY created_at DESC', [id]);
     const actions = await query(ctx.db.intranet,
       `SELECT a.id, a.type, a.status, a.reason, a.created_at, iu.display_name AS requested_by FROM intranet_action_queue a
@@ -253,7 +255,7 @@ const playersRoutes: FastifyPluginAsyncZod = async (app) => {
       warnsInUsers: parseWarns(u.warns),
       jail: { time: u.jail_time, reason: u.jail_reason },
       tickets, cases, staffInterventions: actions,
-      ticketsNote: discord ? null : 'El jugador no tiene Discord ID registrado: no es posible relacionar tickets de forma verificada.',
+      ticketsNote: !ticketsTable ? 'La tabla «tickets» no existe en la base de datos de FiveM.' : discord ? null : 'El jugador no tiene Discord ID registrado: no es posible relacionar tickets de forma verificada.',
     };
   });
 

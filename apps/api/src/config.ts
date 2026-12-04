@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
 const bool = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1');
+/** URL de webhook de Discord (o vacío). Se valida el dominio para no filtrar datos a terceros. */
+const webhook = z.string().trim().optional().transform((v) => (v ? v : undefined))
+  .refine((v) => v === undefined || /^https:\/\/(?:discord\.com|discordapp\.com|ptb\.discord\.com|canary\.discord\.com)\/api\/webhooks\/\d+\/[\w-]+$/.test(v), "Webhook de Discord inválido");
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
@@ -44,6 +47,18 @@ const schema = z.object({
   DISCORD_GUILD_ID: z.string().optional(),
   DISCORD_REQUIRE_GUILD: bool.default(false),
 
+  // Webhooks de Discord por canal (solo servidor; nunca se envían al frontend). Vacío = canal desactivado.
+  DISCORD_WEBHOOK_REPORTS: webhook,
+  DISCORD_WEBHOOK_VIP: webhook,
+  DISCORD_WEBHOOK_ECONOMY: webhook,
+  DISCORD_WEBHOOK_VEHICLES: webhook,
+  DISCORD_WEBHOOK_SANCTIONS: webhook,
+  DISCORD_WEBHOOK_MAFIAS: webhook,
+  DISCORD_WEBHOOK_STAFF: webhook,
+  DISCORD_WEBHOOK_INVENTORY: webhook,
+  /** Secreto para el HMAC de códigos VIP (el código en claro nunca se guarda). */
+  CODE_HASH_SECRET: z.string().min(32, 'CODE_HASH_SECRET debe tener al menos 32 caracteres').optional(),
+
   BRIDGE_ID: z.string().default('main'),
   BRIDGE_SECRET: z.string().min(32, 'BRIDGE_SECRET debe tener al menos 32 caracteres'),
   BRIDGE_ALLOWED_IPS: z.string().default(''),
@@ -54,6 +69,14 @@ const schema = z.object({
   VEHICLE_IMAGE_BASE_URL: z.string().default(''),
   OPENAPI_ENABLED: bool.default(false),
 });
+
+export const DISCORD_CHANNELS = ['reports', 'vip', 'economy', 'vehicles', 'sanctions', 'mafias', 'staff', 'inventory'] as const;
+export type DiscordChannel = (typeof DISCORD_CHANNELS)[number];
+export function discordWebhookFor(cfg: AppConfig, channel: DiscordChannel): string | undefined {
+  const key = `DISCORD_WEBHOOK_${channel.toUpperCase()}` as keyof AppConfig;
+  const v = cfg[key];
+  return typeof v === 'string' && v ? v : undefined;
+}
 
 export type AppConfig = z.infer<typeof schema>;
 

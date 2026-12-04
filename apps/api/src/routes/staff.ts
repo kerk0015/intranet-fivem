@@ -16,6 +16,7 @@ import { invalidatePrincipal } from '../lib/principal.js';
 import { revokeAllSessions } from '../lib/session.js';
 import { authorizeStaffAction, executeStaffAction, loadTarget } from '../lib/staff-actions.js';
 import { listStaff } from '../lib/staff-directory.js';
+import { hasFivemTable } from '../lib/schema.js';
 
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 const gradeValue = z.number().int().refine((g) => [0, 30, 50, 80, 90, 100].includes(g), 'Grado no válido (0, 30, 50, 80, 90, 100)');
@@ -72,20 +73,22 @@ const staffRoutes: FastifyPluginAsyncZod = async (app) => {
     const { day, week, month, now } = periodBounds();
     const intervals = await loadDutyIntervals(ctx, staff.id, month, now);
     const ext = await externalIds(ctx, staff.id);
-    const ticketStats = ext.discord ? await queryOne<{ claimed: number; closed: number }>(ctx.db.fivem,
+    const hasTickets = await hasFivemTable(ctx, 'tickets');
+    const ticketStats = ext.discord && hasTickets ? await queryOne<{ claimed: number; closed: number }>(ctx.db.fivem,
       'SELECT SUM(claimed_by = ?) AS claimed, SUM(closed_by = ?) AS closed FROM tickets WHERE claimed_by = ? OR closed_by = ?', [ext.discord, ext.discord, ext.discord, ext.discord]) : null;
-    const points = ext.discord ? await queryOne<{ points: number; tickets_closed: number }>(ctx.db.fivem, 'SELECT points, tickets_closed FROM staff_points WHERE staff_id = ?', [ext.discord]) : null;
-    const legacyPoints = ext.discord ? await queryOne<{ total: number }>(ctx.db.fivem, 'SELECT SUM(totalPoints) AS total FROM points WHERE userId = ?', [ext.discord]) : null;
-    const sanctionsApplied = ext.values.length ? (await queryList<{ c: number }>(ctx.db.fivem,
-      `SELECT (SELECT COUNT(*) FROM bm_bans WHERE staff_identifier IN (?)) + (SELECT COUNT(*) FROM fivem_bans WHERE admin_discord_id IN (?))
-            + (SELECT COUNT(*) FROM sanctions WHERE staff_id IN (?)) + (SELECT COUNT(*) FROM ck_logs WHERE staff_identifier IN (?)) AS c`,
-      [ext.values, ext.values, ext.values, ext.values]))[0] ?? null : null;
+    const points = ext.discord && (await hasFivemTable(ctx, 'staff_points')) ? await queryOne<{ points: number; tickets_closed: number }>(ctx.db.fivem, 'SELECT points, tickets_closed FROM staff_points WHERE staff_id = ?', [ext.discord]) : null;
+    const legacyPoints = ext.discord && (await hasFivemTable(ctx, 'points')) ? await queryOne<{ total: number }>(ctx.db.fivem, 'SELECT SUM(totalPoints) AS total FROM points WHERE userId = ?', [ext.discord]) : null;
+    const sanctionSources = ([['bm_bans', 'staff_identifier'], ['fivem_bans', 'admin_discord_id'], ['sanctions', 'staff_id'], ['ck_logs', 'staff_identifier']] as const);
+    const presentSources = [];
+    for (const [t, col] of sanctionSources) if (await hasFivemTable(ctx, t)) presentSources.push(`(SELECT COUNT(*) FROM \`${t}\` WHERE \`${col}\` IN (?))`);
+    const sanctionsApplied = ext.values.length && presentSources.length ? (await queryList<{ c: number }>(ctx.db.fivem,
+      `SELECT ${presentSources.join(' + ')} AS c`, presentSources.map(() => ext.values)))[0] ?? null : null;
     const objectivesWithProgress = await Promise.all(objectives.map(async (o) => {
       let progress = o.manual_progress;
       if (o.metric === 'duty_hours') {
         const from = new Date(`${o.period_start}T00:00:00Z`); const to = new Date(`${o.period_end}T23:59:59Z`);
         progress = Math.floor(mergedSeconds(await loadDutyIntervals(ctx, staff.id, from, to), from, to) / 3600);
-      } else if (o.metric === 'tickets_closed' && ext.discord) {
+      } else if (o.metric === 'tickets_closed' && ext.discord && hasTickets) {
         progress = Number((await queryOne<{ c: number }>(ctx.db.fivem, 'SELECT COUNT(*) AS c FROM tickets WHERE closed_by = ? AND closed_at BETWEEN ? AND ?', [ext.discord, `${o.period_start} 00:00:00`, `${o.period_end} 23:59:59`]))?.c ?? 0);
       }
       return { ...o, progress, completed: progress >= o.target_value };

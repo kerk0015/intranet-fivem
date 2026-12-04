@@ -1,8 +1,11 @@
 import { execute, query } from '@intranet/database';
 import type { AppContext } from './context.js';
 import { getLivePlayers, getServerStatus } from './live.js';
+import { flushDiscordOutbox } from './discord.js';
 import { notifyByMinGrade } from './notify.js';
+import { reconcileOperations } from './operations.js';
 import { getNumberSetting } from './settings.js';
+import { expireVipReservations } from './vip-redeem.js';
 
 /**
  * Tareas periódicas en segundo plano (in-process; seguras con varias instancias gracias a locks en Redis):
@@ -25,11 +28,15 @@ export function startBackgroundJobs(ctx: AppContext): () => void {
   };
 
   every(30_000, 'expire-actions', async () => {
-    const expired = await query<{ id: string; requested_by: number; type: string }>(ctx.db.intranet,
-      "SELECT id, requested_by, type FROM intranet_action_queue WHERE status IN ('pending','executing') AND expires_at < UTC_TIMESTAMP(3)");
+    // Pendientes que FiveM nunca reclamó: no se ejecutaron.
+    // En ejecución sin confirmación tras 15 min: el resultado es desconocido y se marca como tal (nunca como exitosa).
+    const expired = await query<{ id: string; requested_by: number; type: string; status: string }>(ctx.db.intranet,
+      `SELECT id, requested_by, type, status FROM intranet_action_queue
+        WHERE (status = 'pending' AND expires_at < UTC_TIMESTAMP(3)) OR (status = 'executing' AND claimed_at < DATE_SUB(UTC_TIMESTAMP(3), INTERVAL 15 MINUTE))`);
     for (const a of expired) {
-      await execute(ctx.db.intranet, "UPDATE intranet_action_queue SET status = 'expired', finished_at = UTC_TIMESTAMP(3), error = 'Expiró sin ser ejecutada por FiveM' WHERE id = ? AND status IN ('pending','executing')", [a.id]);
-      ctx.realtime.toUser(a.requested_by, 'action:update', { id: a.id, status: 'expired', error: 'Expiró sin ser ejecutada por FiveM' });
+      const msg = a.status === 'pending' ? 'Expiró sin ser ejecutada por FiveM' : 'FiveM no confirmó el resultado: verificar en el servidor antes de reintentar';
+      await execute(ctx.db.intranet, "UPDATE intranet_action_queue SET status = 'expired', finished_at = UTC_TIMESTAMP(3), error = ? WHERE id = ? AND status = ?", [msg, a.id, a.status]);
+      ctx.realtime.toUser(a.requested_by, 'action:update', { id: a.id, status: 'expired', error: msg });
     }
   });
 
@@ -72,6 +79,12 @@ export function startBackgroundJobs(ctx: AppContext): () => void {
     await execute(ctx.db.intranet, 'DELETE FROM intranet_server_samples WHERE sampled_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 180 DAY)');
     await execute(ctx.db.intranet, "UPDATE intranet_approvals SET status = 'expired' WHERE status = 'pending' AND expires_at < UTC_TIMESTAMP(3)");
   });
+
+  every(5_000, 'discord-outbox', async () => { await flushDiscordOutbox(ctx); });
+
+  // Operaciones cuya acción expiró sin respuesta de FiveM: se marcan como expiradas (nunca como exitosas).
+  every(60_000, 'vip-reservations', () => expireVipReservations(ctx));
+  every(30_000, 'reconcile-operations', async () => { await reconcileOperations(ctx); });
 
   return () => timers.forEach(clearInterval);
 }

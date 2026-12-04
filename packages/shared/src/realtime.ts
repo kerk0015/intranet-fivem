@@ -16,4 +16,6 @@ export interface RealtimeEvents {
   'action:update': (p: { id: string; status: string; error: string | null }) => void;
   'activity:new': (p: { module: string; action: string; actor: string | null; createdAt: string }) => void;
   'session:revoked': (p: { reason: string }) => void;
+  'report:update': (p: { id: number; status: string; event: string }) => void;
+  'operation:update': (p: { kind: string; identifier: string | null; status: string }) => void;
 }

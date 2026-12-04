@@ -48,3 +48,11 @@ function BridgeRequest(path, payload, cb)
     ['X-Bridge-Signature'] = signature,
   })
 end
+
+--- Variante síncrona (usar solo dentro de un hilo/CreateThread). Devuelve ok, status, data.
+function BridgeRequestAwait(path, payload)
+  local p = promise.new()
+  BridgeRequest(path, payload, function(ok, status, data) p:resolve({ ok, status, data }) end)
+  local r = Citizen.Await(p)
+  return r[1], r[2], r[3]
+end

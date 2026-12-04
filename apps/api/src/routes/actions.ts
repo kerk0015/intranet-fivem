@@ -1,5 +1,5 @@
 import { query, queryOne } from '@intranet/database';
-import { BRIDGE_ACTIONS, reasonSchema, type BridgeActionType } from '@intranet/shared';
+import { BRIDGE_ACTIONS, GENERIC_ACTIONS, reasonSchema, type BridgeActionType } from '@intranet/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { enqueueAction, adminPermissionAllowed } from '../lib/actions.js';
@@ -11,16 +11,16 @@ const actionsRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get('/catalog', { config: { permission: 'fivem.actions' }, schema: { tags: ['fivem'] } }, async (req) => {
     const p = req.principal!;
-    return Promise.all((Object.keys(BRIDGE_ACTIONS) as BridgeActionType[]).map(async (k) => {
+    return Promise.all(GENERIC_ACTIONS.map(async (k) => {
       const d = BRIDGE_ACTIONS[k];
-      const allowed = p.grade >= d.minGrade && (!d.adminPermission || await adminPermissionAllowed(ctx, p.grade, d.adminPermission));
+      const allowed = p.grade >= d.minGrade && p.permissions.includes(d.permission) && (!d.adminPermission || await adminPermissionAllowed(ctx, p.grade, d.adminPermission));
       return { type: k, label: d.label, adminPermission: d.adminPermission, minGrade: d.minGrade, allowed };
     }));
   });
 
   app.post('/', {
     config: { permission: 'fivem.actions', rateLimit: { max: 30, timeWindow: '1 minute' } },
-    schema: { tags: ['fivem'], summary: 'Solicitar acción autorizada en FiveM', body: z.object({ type: z.enum(Object.keys(BRIDGE_ACTIONS) as [BridgeActionType, ...BridgeActionType[]]), payload: z.record(z.string(), z.unknown()), targetIdentifier: z.string().regex(/^[0-9a-f]{40}$/).nullable(), reason: reasonSchema }) },
+    schema: { tags: ['fivem'], summary: 'Solicitar acción autorizada en FiveM', body: z.object({ type: z.enum(GENERIC_ACTIONS as [BridgeActionType, ...BridgeActionType[]]), payload: z.record(z.string(), z.unknown()), targetIdentifier: z.string().regex(/^[0-9a-f]{40}$/).nullable(), reason: reasonSchema }) },
   }, async (req) => {
     const r = await enqueueAction(ctx, req.principal!, req.body.type, req.body.payload, req.body.reason, req.body.targetIdentifier);
     await audit(req, { action: `fivem.action_requested.${req.body.type}`, module: 'fivem', entityType: 'player', entityId: req.body.targetIdentifier, reason: req.body.reason, status: 'success', after: { actionId: r.id, payload: req.body.payload } });

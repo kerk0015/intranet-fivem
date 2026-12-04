@@ -1,7 +1,9 @@
 'use client';
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import * as React from 'react';
 import { toast } from 'sonner';
 import { api, ApiError } from './api';
+import { getSocket } from './socket';
 
 export interface NavItem { key: string; label: string; href: string; icon: string; permission: string }
 export interface NavSection { key: string; label: string; items: NavItem[] }
@@ -55,4 +57,18 @@ export function useAction<TBody = unknown, TRes = unknown>(opts: {
     },
     onError: (e) => toast.error(e instanceof ApiError ? e.message : 'No se pudo completar la acción.'),
   });
+}
+
+/** Invalida consultas cuando llega un evento Socket.IO (los datos se vuelven a pedir con permisos del backend). */
+export function useRealtimeInvalidate(events: string[], keys: QueryKey[]) {
+  const qc = useQueryClient();
+  const sig = events.join('|');
+  const keySig = JSON.stringify(keys);
+  React.useEffect(() => {
+    const s = getSocket();
+    const list = JSON.parse(keySig) as QueryKey[];
+    const h = () => { for (const k of list) void qc.invalidateQueries({ queryKey: k }); };
+    for (const e of sig.split('|')) s.on(e, h);
+    return () => { for (const e of sig.split('|')) s.off(e, h); };
+  }, [qc, sig, keySig]);
 }

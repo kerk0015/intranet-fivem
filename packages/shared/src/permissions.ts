@@ -83,6 +83,20 @@ export const PERMISSIONS = {
   'approvals.resolve': 'Aprobar modificaciones importantes',
   // ACCIONES EN FIVEM (además requieren `admin_permissions` del grado)
   'fivem.actions': 'Ejecutar acciones autorizadas en FiveM',
+  // REPORTES, PERSONAJES, CÓDIGOS VIP, MAFIAS Y ESTADÍSTICAS (operaciones que se ejecutan en FiveM vía bridge)
+  'reports.view': 'Ver reportes en tiempo real',
+  'reports.manage': 'Atender, responder, transferir y cerrar reportes',
+  'stats.view': 'Ver estadísticas de actividad y tiempo de juego',
+  'characters.give_coins': 'Entregar coins a personajes',
+  'characters.clear_inventory': 'Limpiar inventarios de personajes',
+  'characters.give_vehicle': 'Entregar vehículos a personajes',
+  'characters.jail': 'Enviar a prisión y liberar personajes',
+  'vip_codes.view': 'Ver códigos VIP y canjes',
+  'vip_codes.manage': 'Generar, desactivar y revocar códigos VIP',
+  'mafias.create': 'Crear mafias y modificar su configuración',
+  'mafias.members': 'Gestionar integrantes y rangos de mafias',
+  'mafias.assets': 'Gestionar vehículos y depósitos de mafias',
+  'staff.ic_ranks': 'Asignar y retirar rangos administrativos IC (users.admin)',
 } as const;
 
 export type PermissionKey = keyof typeof PERMISSIONS;
@@ -104,24 +118,27 @@ const MOD: PermissionKey[] = [
   'staff.view', 'departments.view', 'sanctions.view', 'sanctions.create',
   'tickets.view', 'tickets.manage', 'logs.view', 'tasks.view', 'documents.view',
   'cases.view', 'suggestions.view', 'orgchart.view', 'fivem.actions',
+  'reports.view', 'reports.manage', 'stats.view',
 ];
 const ADMIN: PermissionKey[] = [
   ...MOD,
   'players.view_inventory', 'players.view_economy', 'players.view_identifiers',
   'mafias.view_inventory', 'economy.view', 'inventories.view', 'weapons.view', 'societies.view', 'vip.view',
   'sanctions.revoke', 'applications.view', 'performance.view', 'tasks.manage', 'calendar.manage',
-  'cases.manage', 'announcements.publish', 'ranks.view',
+  'cases.manage', 'announcements.publish', 'ranks.view', 'characters.jail',
 ];
 const HEAD: PermissionKey[] = [
   ...ADMIN,
   'staff.manage', 'staff.evaluate', 'staff.notes', 'staff.leaves', 'logs.manage', 'sanctions.appeals',
   'applications.review', 'suggestions.review', 'documents.manage', 'factions.manage', 'mafias.manage',
   'identities.manage', 'audit.view', 'departments.manage',
+  'characters.clear_inventory', 'vip_codes.view', 'mafias.members', 'staff.ic_ranks',
 ];
 const COO: PermissionKey[] = [
   ...HEAD,
   'staff.dismiss', 'reports.executive', 'security.view', 'connections.view_sensitive', 'system.view',
   'announcements.publish_direction', 'users.manage', 'integrations.manage',
+  'characters.give_coins', 'characters.give_vehicle', 'vip_codes.manage', 'mafias.create', 'mafias.assets',
 ];
 
 /** Permisos por defecto de cada rol de sistema (editables desde "Rangos y permisos"). */

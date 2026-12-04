@@ -1,6 +1,8 @@
 -- Ejecutores de acciones (lista cerrada). Ninguna acción ejecuta comandos de consola ni SQL.
 -- Las acciones sobre jugadores conectados usan funciones del framework (ESX) para no pisar datos en memoria.
-local Handlers = {}
+-- Tabla global para que otros archivos del recurso registren ejecutores (server/admin_actions.lua, server/mafias.lua...).
+BridgeHandlers = BridgeHandlers or {}
+local Handlers = BridgeHandlers
 
 local function online(serverId)
   return serverId and GetPlayerName(serverId) ~= nil
@@ -72,6 +74,16 @@ end
 Handlers.unban = function(p)
   if not Config.BanAdapter or not Config.BanAdapter.unban then return false, 'Adaptador de baneos no configurado en intranet_bridge' end
   return Config.BanAdapter.unban(p)
+end
+
+Handlers.jail = function(p)
+  if not Config.JailAdapter or not Config.JailAdapter.jail then return false, 'Adaptador de prisión no configurado en intranet_bridge (Config.JailAdapter)' end
+  return Config.JailAdapter.jail(p)
+end
+
+Handlers.unjail = function(p)
+  if not Config.JailAdapter or not Config.JailAdapter.unjail then return false, 'Adaptador de prisión no configurado en intranet_bridge (Config.JailAdapter)' end
+  return Config.JailAdapter.unjail(p)
 end
 
 function ExecuteAction(action)
