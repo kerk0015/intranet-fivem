@@ -3,6 +3,8 @@ local startedAt = os.time()
 local eventQueue = {}
 local eventSeq = 0
 local connected = false
+local lastFailure = nil
+LastStatus, LastError, LastAttempt = nil, nil, nil
 
 math.randomseed(os.time() + GetGameTimer())
 
@@ -45,12 +47,46 @@ local function sendHeartbeat()
     maxPlayers = GetConvarInt('sv_maxclients', 48),
     uptimeSeconds = os.time() - startedAt,
     resources = resources,
-  }, function(ok, status)
+  }, function(ok, status, data)
+    LastStatus, LastError, LastAttempt = status, (not ok) and type(data) == 'table' and data.error or nil, os.time()
     if ok and not connected then print('^2[intranet_bridge] Conectado con la intranet^7') end
-    if not ok and connected then print(('^1[intranet_bridge] Sin conexión con la intranet (HTTP %s)^7'):format(status)) end
+    -- Se informa el PRIMER fallo y cada cambio de motivo (antes solo se avisaba al perder una conexión previa).
+    local reason = ('%s/%s'):format(status, tostring(LastError))
+    if not ok and reason ~= lastFailure then
+      print(('^1[intranet_bridge] No se pudo conectar con la intranet: %s^7'):format(ExplainBridgeError(status, LastError)))
+    end
+    lastFailure = ok and nil or reason
     connected = ok
   end)
 end
+
+--- Traduce el resultado HTTP a una causa probable.
+function ExplainBridgeError(status, code)
+  if status == 0 or status == nil then
+    return ('sin respuesta de %s (DNS, firewall, puerto cerrado o certificado HTTPS inválido)'):format(Config.ApiUrl)
+  end
+  local hints = {
+    BRIDGE_ID = 'intranet_bridge_id no coincide con BRIDGE_ID del .env',
+    BRIDGE_SIGNATURE = 'intranet_bridge_secret no coincide con BRIDGE_SECRET del .env',
+    BRIDGE_SKEW = 'la hora del servidor FiveM difiere más de 60 s de la intranet (sincroniza el reloj con NTP)',
+    BRIDGE_IP = 'la IP de este servidor no está en BRIDGE_ALLOWED_IPS (o el proxy oculta la IP real)',
+    BRIDGE_REPLAY = 'nonce repetido (reinicia el recurso)',
+    BRIDGE_NONCE_FORMAT = 'formato de nonce inválido (versión del recurso desactualizada)',
+  }
+  if code and hints[code] then return ('HTTP %s · %s · %s'):format(status, code, hints[code]) end
+  if status == 404 then return ('HTTP 404 · la URL no apunta a la API: revisa intranet_bridge_url (%s) y que el proxy reenvíe /api/'):format(Config.ApiUrl) end
+  if status == 502 or status == 503 or status == 504 then return ('HTTP %s · el proxy no llega a la API: ¿está corriendo intranet-api?'):format(status) end
+  if status == 403 then return 'HTTP 403 · bloqueado por el proxy/Cloudflare (WAF o "Bot Fight Mode")' end
+  return ('HTTP %s%s'):format(status, code and (' · ' .. code) or '')
+end
+
+--- Diagnóstico desde la consola del servidor: intranet_bridge_status
+RegisterCommand('intranet_bridge_status', function(src)
+  if src ~= 0 then return end
+  print(('[intranet_bridge] URL: %s | ID: %s | secreto: %s'):format(Config.ApiUrl, Config.BridgeId, BridgeSecretConfigured() and 'configurado' or 'FALTA (mín. 32 caracteres)'))
+  if not LastAttempt then print('[intranet_bridge] Aún no se envió ningún heartbeat.') return end
+  print(('[intranet_bridge] Estado: %s | último intento hace %d s'):format(connected and '^2CONECTADO^7' or ('^1' .. ExplainBridgeError(LastStatus, LastError) .. '^7'), os.time() - LastAttempt))
+end, true)
 
 local function syncItems()
   if GetResourceState('ox_inventory') ~= 'started' then return end
@@ -146,6 +182,7 @@ CreateThread(function()
     print('^3[intranet_bridge] ADVERTENCIA: la URL de la intranet no usa HTTPS. Úsalo solo en entornos de prueba.^7')
   end
   for _, id in ipairs(GetPlayers()) do PlayerMeta[tonumber(id)] = { connectedAt = IsoNow() } end
+  print(('[intranet_bridge] Conectando con %s …'):format(Config.ApiUrl))
   sendHeartbeat()
   Wait(2000)
   syncItems()
